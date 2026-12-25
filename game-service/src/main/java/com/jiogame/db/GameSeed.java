@@ -37,10 +37,10 @@ class GameSeed implements ApplicationRunner {
     @Override
     public void run(ApplicationArguments arguments) throws IOException {
         for (Game game : loadGames()) {
-            mongo.upsert(Query.query(Criteria.where("_id").is(game.id())),
-                    new Update().setOnInsert("title", game.title())
-                            .setOnInsert("description", game.description())
-                            .setOnInsert("questions", game.questions()), Game.class);
+            mongo.upsert(Query.query(Criteria.where(MongoFields.ID).is(game.id())),
+                    new Update().setOnInsert(Game.TITLE, game.title())
+                            .setOnInsert(Game.DESCRIPTION, game.description())
+                            .setOnInsert(Game.QUESTIONS, game.questions()), Game.class);
         }
         catalogCache.invalidate();
     }

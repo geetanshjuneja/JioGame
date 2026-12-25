@@ -12,14 +12,25 @@ import org.springframework.data.mongodb.core.mapping.Document;
  * Explicitly started attempts can coexist with other unfinished attempts.
  */
 @Document("attempts")
-@CompoundIndex(name = "player_completed_attempts", def = "{ 'playerId': 1, 'completedAt': 1 }")
+@CompoundIndex(name = "player_completed_attempts",
+        def = "{ '" + Attempt.PLAYER_ID + "': 1, '" + Attempt.COMPLETED_AT + "': 1 }")
 public record Attempt(
         @Id String id, String playerId, String gameId,
         @Indexed(name = "one_active_attempt_per_player_and_game", unique = true,
-                partialFilter = "{ 'activeKey': { '$exists': true } }")
+                partialFilter = "{ '" + Attempt.ACTIVE_KEY + "': { '$exists': true } }")
         String activeKey,
         List<Answer> answers, int nextIndex, int totalScore, Instant completedAt, Instant startedAt, Game gameSnapshot
 ) {
+    public static final String PLAYER_ID = "playerId";
+    public static final String GAME_ID = "gameId";
+    public static final String ACTIVE_KEY = "activeKey";
+    public static final String ANSWERS = "answers";
+    public static final String NEXT_INDEX = "nextIndex";
+    public static final String TOTAL_SCORE = "totalScore";
+    public static final String COMPLETED_AT = "completedAt";
+    public static final String STARTED_AT = "startedAt";
+    public static final String GAME_SNAPSHOT = "gameSnapshot";
+
     public Attempt(String id, String playerId, String gameId, String activeKey,
                    List<Answer> answers, int nextIndex, int totalScore, Instant completedAt, Instant startedAt) {
         this(id, playerId, gameId, activeKey, answers, nextIndex, totalScore, completedAt, startedAt, null);

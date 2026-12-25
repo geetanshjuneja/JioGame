@@ -4,6 +4,7 @@ import com.jiogame.db.Attempt;
 import com.jiogame.db.Game;
 import com.jiogame.db.GameCatalogCache.GameMetadata;
 import com.jiogame.db.GameCatalogCache;
+import com.jiogame.db.MongoFields;
 import com.jiogame.dto.AnswerSubmission;
 import com.jiogame.services.interfaces.GameCompletionService;
 import com.jiogame.services.interfaces.GameService;
@@ -27,7 +28,7 @@ import org.springframework.web.server.ResponseStatusException;
 /** Manages game attempts, server-side scoring, and progress for the owning player. */
 @Service
 class GameServiceImpl implements GameService {
-    private static final Sort NEWEST_ATTEMPT = Sort.by(Sort.Direction.DESC, "startedAt", "_id");
+    private static final Sort NEWEST_ATTEMPT = Sort.by(Sort.Direction.DESC, Attempt.STARTED_AT, MongoFields.ID);
 
     private final MongoTemplate mongo;
     private final GameCompletionService completion;
@@ -67,7 +68,7 @@ class GameServiceImpl implements GameService {
             return Map.of();
         }
         var gameIds = games.stream().map(GameMetadata::id).toList();
-        var query = Query.query(unfinishedFor(playerId).and("gameId").in(gameIds)).with(NEWEST_ATTEMPT);
+        var query = Query.query(unfinishedFor(playerId).and(Attempt.GAME_ID).in(gameIds)).with(NEWEST_ATTEMPT);
         return mongo.find(query, Attempt.class).stream()
                 .collect(Collectors.toMap(Attempt::gameId, Function.identity(), (latest, older) -> latest));
     }
@@ -81,22 +82,22 @@ class GameServiceImpl implements GameService {
             return view(game, mongo.insert(attempt));
         }
 
-        var latestQuery = Query.query(unfinishedFor(playerId).and("gameId").is(gameId)).with(NEWEST_ATTEMPT);
+        var latestQuery = Query.query(unfinishedFor(playerId).and(Attempt.GAME_ID).is(gameId)).with(NEWEST_ATTEMPT);
         Attempt latest = mongo.findOne(latestQuery, Attempt.class);
         if (latest != null) {
             return view(game, latest);
         }
 
         String activeKey = playerId + ":" + gameId;
-        Query activeQuery = Query.query(Criteria.where("activeKey").is(activeKey));
+        Query activeQuery = Query.query(Criteria.where(Attempt.ACTIVE_KEY).is(activeKey));
         var freshAttempt = new Update()
-                .setOnInsert("playerId", playerId)
-                .setOnInsert("gameId", gameId)
-                .setOnInsert("gameSnapshot", game)
-                .setOnInsert("answers", List.of())
-                .setOnInsert("nextIndex", 0)
-                .setOnInsert("totalScore", 0)
-                .setOnInsert("startedAt", Instant.now());
+                .setOnInsert(Attempt.PLAYER_ID, playerId)
+                .setOnInsert(Attempt.GAME_ID, gameId)
+                .setOnInsert(Attempt.GAME_SNAPSHOT, game)
+                .setOnInsert(Attempt.ANSWERS, List.of())
+                .setOnInsert(Attempt.NEXT_INDEX, 0)
+                .setOnInsert(Attempt.TOTAL_SCORE, 0)
+                .setOnInsert(Attempt.STARTED_AT, Instant.now());
         try {
             Attempt attempt = mongo.findAndModify(activeQuery, freshAttempt,
                     FindAndModifyOptions.options().upsert(true).returnNew(true), Attempt.class);
@@ -111,7 +112,7 @@ class GameServiceImpl implements GameService {
     }
 
     private Criteria unfinishedFor(String playerId) {
-        return Criteria.where("playerId").is(playerId).and("completedAt").isNull();
+        return Criteria.where(Attempt.PLAYER_ID).is(playerId).and(Attempt.COMPLETED_AT).isNull();
     }
 
     @Override
@@ -141,14 +142,14 @@ class GameServiceImpl implements GameService {
         }
 
         Attempt.Answer scored = question.format().score(question, submission);
-        var changes = new Update().push("answers", scored)
-                .inc("nextIndex", 1).inc("totalScore", scored.points());
+        var changes = new Update().push(Attempt.ANSWERS, scored)
+                .inc(Attempt.NEXT_INDEX, 1).inc(Attempt.TOTAL_SCORE, scored.points());
         boolean lastQuestion = attempt.nextIndex() + 1 == game.questions().size();
         if (lastQuestion) {
-            changes.set("completedAt", Instant.now()).unset("activeKey");
+            changes.set(Attempt.COMPLETED_AT, Instant.now()).unset(Attempt.ACTIVE_KEY);
         }
 
-        Query expectedStep = Query.query(ownership(playerId, attemptId).and("nextIndex").is(attempt.nextIndex()));
+        Query expectedStep = Query.query(ownership(playerId, attemptId).and(Attempt.NEXT_INDEX).is(attempt.nextIndex()));
         Attempt saved = lastQuestion ? completion.complete(expectedStep, changes)
                 : mongo.findAndModify(expectedStep, changes, FindAndModifyOptions.options().returnNew(true), Attempt.class);
         if (saved != null) {
@@ -199,7 +200,7 @@ class GameServiceImpl implements GameService {
     }
 
     private Criteria ownership(String playerId, String attemptId) {
-        return Criteria.where("_id").is(attemptId).and("playerId").is(playerId);
+        return Criteria.where(MongoFields.ID).is(attemptId).and(Attempt.PLAYER_ID).is(playerId);
     }
 
     private Game gameFor(Attempt attempt) {

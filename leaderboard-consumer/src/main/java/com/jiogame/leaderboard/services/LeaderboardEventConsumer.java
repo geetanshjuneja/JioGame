@@ -1,8 +1,9 @@
 package com.jiogame.leaderboard.services;
 
 import com.jiogame.db.LeaderboardEntry;
-import com.jiogame.db.LeaderboardPublishEvent;
 import com.jiogame.db.LeaderboardPublishEvent.Ranking;
+import com.jiogame.db.LeaderboardPublishEvent;
+import com.jiogame.infra.kafka.LeaderboardKafka;
 import java.util.ArrayList;
 import java.util.List;
 import org.springframework.data.mongodb.core.MongoTemplate;
@@ -26,7 +27,7 @@ class LeaderboardEventConsumer {
         this.json = json;
     }
 
-    @KafkaListener(topics = "${jiogame.leaderboard.topic}", groupId = "${jiogame.leaderboard.consumer-group}")
+    @KafkaListener(topics = LeaderboardKafka.TOPIC, groupId = "${jiogame.leaderboard.consumer-group}")
     public void consume(List<String> messages) {
         var updates = new ArrayList<Ranking>(messages.size());
         boolean rebuild = false;

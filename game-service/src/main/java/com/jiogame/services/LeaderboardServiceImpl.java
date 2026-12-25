@@ -2,6 +2,7 @@ package com.jiogame.services;
 
 import com.jiogame.db.Attempt;
 import com.jiogame.db.LeaderboardEntry;
+import com.jiogame.db.MongoFields;
 import com.jiogame.db.Player;
 import com.jiogame.infra.redis.LeaderboardRedis.RankedPlayer;
 import com.jiogame.infra.redis.LeaderboardRedis;
@@ -98,7 +99,7 @@ class LeaderboardServiceImpl implements LeaderboardService, ApplicationRunner {
         }
 
         var playerIds = ranks.stream().map(RankedPlayer::playerId).toList();
-        Map<String, Player> players = mongo.find(Query.query(Criteria.where("_id").in(playerIds)), Player.class)
+        Map<String, Player> players = mongo.find(Query.query(Criteria.where(MongoFields.ID).in(playerIds)), Player.class)
                 .stream().collect(Collectors.toMap(Player::id, Function.identity()));
         var result = new ArrayList<LeaderboardRow>(ranks.size());
         long position = offset;
@@ -117,7 +118,7 @@ class LeaderboardServiceImpl implements LeaderboardService, ApplicationRunner {
         var existing = mongo.findAll(LeaderboardEntry.class).stream()
                 .map(LeaderboardEntry::playerId).collect(Collectors.toSet());
         Map<String, LeaderboardEntry> missing = new HashMap<>();
-        try (var completions = mongo.stream(Query.query(Criteria.where("completedAt").ne(null)), Attempt.class)) {
+        try (var completions = mongo.stream(Query.query(Criteria.where(Attempt.COMPLETED_AT).ne(null)), Attempt.class)) {
             completions.filter(attempt -> !existing.contains(attempt.playerId())).forEach(attempt ->
                     missing.compute(attempt.playerId(), (id, current) ->
                             (current == null ? LeaderboardEntry.empty(id) : current)

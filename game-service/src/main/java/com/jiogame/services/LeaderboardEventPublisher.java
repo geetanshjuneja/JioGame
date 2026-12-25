@@ -1,6 +1,8 @@
 package com.jiogame.services;
 
 import com.jiogame.db.LeaderboardPublishEvent;
+import com.jiogame.db.MongoFields;
+import com.jiogame.infra.kafka.LeaderboardKafka;
 import java.time.Instant;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -35,7 +37,7 @@ class LeaderboardEventPublisher {
     private final Set<String> inFlight = ConcurrentHashMap.newKeySet();
 
     LeaderboardEventPublisher(MongoTemplate mongo, KafkaTemplate<String, String> kafka, ObjectMapper json,
-                              @Value("${jiogame.leaderboard.topic}") String topic,
+                              @Value(LeaderboardKafka.TOPIC) String topic,
                               @Qualifier("leaderboardPublisherExecutor") TaskExecutor executor) {
         this.mongo = mongo;
         this.kafka = kafka;
@@ -45,8 +47,8 @@ class LeaderboardEventPublisher {
     }
 
     void requestRebuild() {
-        var rebuild = Query.query(Criteria.where("_id").is(LeaderboardPublishEvent.REBUILD_ID));
-        var event = mongo.findAndModify(rebuild, new Update().setOnInsert("queuedAt", Instant.now()),
+        var rebuild = Query.query(Criteria.where(MongoFields.ID).is(LeaderboardPublishEvent.REBUILD_ID));
+        var event = mongo.findAndModify(rebuild, new Update().setOnInsert(LeaderboardPublishEvent.QUEUED_AT, Instant.now()),
                 FindAndModifyOptions.options().upsert(true).returnNew(true), LeaderboardPublishEvent.class);
         publish(event);
     }
@@ -65,7 +67,7 @@ class LeaderboardEventPublisher {
 
     @Scheduled(fixedDelayString = "${jiogame.leaderboard.retry-delay:5000}")
     public void retryPending() {
-        var pending = new Query().with(Sort.by("queuedAt", "_id")).limit(RETRY_LIMIT);
+        var pending = new Query().with(Sort.by(LeaderboardPublishEvent.QUEUED_AT, MongoFields.ID)).limit(RETRY_LIMIT);
         mongo.find(pending, LeaderboardPublishEvent.class).forEach(this::publish);
     }
 
@@ -82,7 +84,7 @@ class LeaderboardEventPublisher {
 
     private void acknowledge(LeaderboardPublishEvent event) {
         // Match the generation as well as the ID because rebuild requests reuse an ID.
-        var published = Query.query(Criteria.where("_id").is(event.id()).and("queuedAt").is(event.queuedAt()));
+        var published = Query.query(Criteria.where(MongoFields.ID).is(event.id()).and(LeaderboardPublishEvent.QUEUED_AT).is(event.queuedAt()));
         mongo.remove(published, LeaderboardPublishEvent.class);
     }
 

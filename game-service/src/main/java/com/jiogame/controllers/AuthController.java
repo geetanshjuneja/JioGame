@@ -16,12 +16,10 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /** Handles account registration, sign-in, and browser session cookies. */
 @RestController
-@RequestMapping("/api")
 class AuthController {
     private final AuthService auth;
 
@@ -30,7 +28,7 @@ class AuthController {
     }
 
     /** Reports the current account or a guest session that can upgrade during registration. */
-    @GetMapping("/session")
+    @GetMapping(ApiPaths.SESSION)
     ResponseEntity<SessionView> session(
             @CookieValue(name = AuthService.SESSION_COOKIE, required = false) String token) {
         var player = CurrentPlayerContext.current();
@@ -44,7 +42,7 @@ class AuthController {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).cacheControl(CacheControl.noStore()).build();
     }
 
-    @PostMapping(value = "/register", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @PostMapping(value = ApiPaths.REGISTER, consumes = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<SessionView> register(@RequestBody Credentials credentials,
             @CookieValue(name = AuthService.SESSION_COOKIE, required = false) String token, HttpServletRequest request) {
         boolean alreadySignedIn = CurrentPlayerContext.current() != null;
@@ -52,13 +50,13 @@ class AuthController {
                 request, HttpStatus.CREATED);
     }
 
-    @PostMapping(value = "/login", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @PostMapping(value = ApiPaths.LOGIN, consumes = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<SessionView> login(@RequestBody Credentials credentials,
             @CookieValue(name = AuthService.SESSION_COOKIE, required = false) String token, HttpServletRequest request) {
         return signedIn(auth.login(credentials.username(), credentials.password(), token), request, HttpStatus.OK);
     }
 
-    @DeleteMapping("/session")
+    @DeleteMapping(ApiPaths.SESSION)
     ResponseEntity<Void> logout(@CookieValue(name = AuthService.SESSION_COOKIE, required = false) String token,
             HttpServletRequest request) {
         auth.revoke(token);

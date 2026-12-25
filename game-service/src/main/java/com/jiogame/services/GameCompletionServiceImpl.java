@@ -87,7 +87,7 @@ class GameCompletionServiceImpl implements GameCompletionService {
 
     private LeaderboardEntry initialEntry(MongoOperations operations, String playerId) {
         LeaderboardEntry entry = LeaderboardEntry.empty(playerId);
-        var complete = Query.query(Criteria.where("playerId").is(playerId).and("completedAt").ne(null));
+        var complete = Query.query(Criteria.where(Attempt.PLAYER_ID).is(playerId).and(Attempt.COMPLETED_AT).ne(null));
         for (Attempt attempt : operations.find(complete, Attempt.class)) {
             entry = entry.include(attempt.gameId(), attempt.totalScore(), attempt.completedAt());
         }

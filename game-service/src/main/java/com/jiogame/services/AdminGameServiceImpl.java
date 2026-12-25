@@ -3,6 +3,7 @@ package com.jiogame.services;
 import com.jiogame.db.Attempt;
 import com.jiogame.db.Game;
 import com.jiogame.db.GameCatalogCache;
+import com.jiogame.db.MongoFields;
 import com.jiogame.db.QuestionType;
 import com.jiogame.services.interfaces.AdminGameService;
 import java.util.HashSet;
@@ -33,8 +34,8 @@ class AdminGameServiceImpl implements AdminGameService {
 
     @Override
     public List<GameSummary> list() {
-        var query = new Query().with(Sort.by("title", "_id"));
-        query.fields().include("title");
+        var query = new Query().with(Sort.by(Game.TITLE, MongoFields.ID));
+        query.fields().include(Game.TITLE);
         return mongo.find(query, Game.class).stream().map(game -> new GameSummary(game.id(), game.title())).toList();
     }
 
@@ -63,12 +64,12 @@ class AdminGameServiceImpl implements AdminGameService {
 
         long revision = current.revision() == null ? 1L : current.revision() + 1;
         Game edited = definition(id, draft, revision);
-        var legacyAttempts = Query.query(Criteria.where("gameId").is(id).and("gameSnapshot").isNull());
-        mongo.updateMulti(legacyAttempts, new Update().set("gameSnapshot", current), Attempt.class);
+        var legacyAttempts = Query.query(Criteria.where(Attempt.GAME_ID).is(id).and(Attempt.GAME_SNAPSHOT).isNull());
+        mongo.updateMulti(legacyAttempts, new Update().set(Attempt.GAME_SNAPSHOT, current), Attempt.class);
 
-        var expected = Query.query(Criteria.where("_id").is(id).and("revision").is(current.revision()));
-        var changes = new Update().set("title", edited.title()).set("description", edited.description())
-                .set("questions", edited.questions()).set("revision", edited.revision());
+        var expected = Query.query(Criteria.where(MongoFields.ID).is(id).and(Game.REVISION).is(current.revision()));
+        var changes = new Update().set(Game.TITLE, edited.title()).set(Game.DESCRIPTION, edited.description())
+                .set(Game.QUESTIONS, edited.questions()).set(Game.REVISION, edited.revision());
         Game saved = mongo.findAndModify(expected, changes, FindAndModifyOptions.options().returnNew(true), Game.class);
         if (saved == null) {
             throw staleEdit();

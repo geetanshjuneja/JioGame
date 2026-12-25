@@ -20,8 +20,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** Exposes the game editor and its answer keys to signed-in admins. */
 @RestController
-@RequestMapping("/api/admin/games")
+@RequestMapping(ApiPaths.ADMIN_GAMES)
 class AdminGameController {
+    private static final String GAME_DETAILS = "/{id}";
+
     private final AdminGameService games;
 
     AdminGameController(AdminGameService games) {
@@ -34,7 +36,7 @@ class AdminGameController {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(games.list());
     }
 
-    @GetMapping("/{id}")
+    @GetMapping(GAME_DETAILS)
     ResponseEntity<Game> get(@PathVariable String id) {
         CurrentPlayerContext.requireAdmin();
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(games.get(id));
@@ -44,11 +46,11 @@ class AdminGameController {
     ResponseEntity<Game> create(@RequestBody GameDraft draft) {
         CurrentPlayerContext.requireAdmin();
         Game game = games.create(draft);
-        return ResponseEntity.created(URI.create("/api/admin/games/" + game.id()))
+        return ResponseEntity.created(URI.create(ApiPaths.ADMIN_GAMES + "/" + game.id()))
                 .cacheControl(CacheControl.noStore()).body(game);
     }
 
-    @PutMapping(value = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @PutMapping(value = GAME_DETAILS, consumes = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<Game> update(@PathVariable String id, @RequestBody GameDraft draft) {
         CurrentPlayerContext.requireAdmin();
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(games.update(id, draft));

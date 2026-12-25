@@ -7,6 +7,10 @@ import org.springframework.data.mongodb.core.mapping.Document;
 /** Stores a game and its ordered questions, including the server-side answer key. */
 @Document("games")
 public record Game(@Id String id, String title, String description, List<Question> questions, Long revision) {
+    public static final String TITLE = "title";
+    public static final String DESCRIPTION = "description";
+    public static final String QUESTIONS = "questions";
+    public static final String REVISION = "revision";
     public static final int POINTS_PER_ANSWER = 10;
 
     public Game(String id, String title, String description, List<Question> questions) {

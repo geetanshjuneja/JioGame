@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** Exposes the game catalog and playthrough API for the signed-in player. */
 @RestController
-@RequestMapping("/api")
+@RequestMapping(ApiPaths.ROOT)
 class GameController {
     private final GameService gameService;
 

@@ -1,5 +1,6 @@
 package com.jiogame.filters;
 
+import com.jiogame.controllers.ApiPaths;
 import com.jiogame.db.Player;
 import com.jiogame.dto.ApiError;
 import com.jiogame.services.interfaces.AuthService;
@@ -9,6 +10,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.util.WebUtils;
@@ -52,8 +54,9 @@ public final class ApiAuthenticationFilter extends OncePerRequestFilter {
         String path = request.getRequestURI().substring(request.getContextPath().length());
         String method = request.getMethod();
         return switch (path) {
-            case "/api/login", "/api/register" -> "POST".equals(method);
-            case "/api/session" -> "GET".equals(method) || "HEAD".equals(method) || "DELETE".equals(method);
+            case ApiPaths.LOGIN, ApiPaths.REGISTER -> HttpMethod.POST.matches(method);
+            case ApiPaths.SESSION -> HttpMethod.GET.matches(method) || HttpMethod.HEAD.matches(method)
+                    || HttpMethod.DELETE.matches(method);
             default -> false;
         };
     }

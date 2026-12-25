@@ -2,6 +2,11 @@
 
 A browser game platform. The catalog contains seven five-question games with running scores and saved progress.
 
+## Design
+
+- [High-level design](docs/high-level-design.md) covers architecture, deployments, and failure recovery.
+- [Low-level design](docs/low-level-design.md) covers service contracts, MongoDB, scoring, and the Kafka-to-Redis flow.
+
 ## Run locally
 
 Install Java 21, Node.js 22.12 or newer, and Docker with Compose. Start MongoDB, Redis, and Kafka.

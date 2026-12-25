@@ -48,7 +48,7 @@ public class GameCatalogCache {
     }
 
     private CatalogPage load(PageKey key) {
-        var query = new Query().with(Sort.by("title", "_id")).skip(key.offset()).limit(key.size() + 1);
+        var query = new Query().with(Sort.by(Game.TITLE, MongoFields.ID)).skip(key.offset()).limit(key.size() + 1);
         List<Game> found = mongo.find(query, Game.class);
         var items = found.stream().limit(key.size()).map(game -> new GameMetadata(
                 game.id(), game.title(), game.description(), game.questions().size(), game.maxScore())).toList();

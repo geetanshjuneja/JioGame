@@ -1,5 +1,6 @@
 package com.jiogame.services;
 
+import com.jiogame.db.MongoFields;
 import com.jiogame.db.Player;
 import com.jiogame.db.PlayerSession;
 import com.jiogame.services.interfaces.AuthService;
@@ -48,7 +49,7 @@ class AuthServiceImpl implements AuthService {
             return null;
         }
         return mongo.findOne(legacyPlayer(token)
-                .addCriteria(Criteria.where("createdAt").gt(Instant.now().minus(SESSION_DURATION))), Player.class);
+                .addCriteria(Criteria.where(Player.CREATED_AT).gt(Instant.now().minus(SESSION_DURATION))), Player.class);
     }
 
     @Override
@@ -73,8 +74,8 @@ class AuthServiceImpl implements AuthService {
             if (guest == null) {
                 player = mongo.insert(new Player(UUID.randomUUID().toString(), name, Instant.now(), key, hash));
             } else {
-                Update upgrade = new Update().set("username", name).set("usernameKey", key)
-                        .set("passwordHash", hash);
+                Update upgrade = new Update().set(Player.USERNAME, name).set(Player.USERNAME_KEY, key)
+                        .set(Player.PASSWORD_HASH, hash);
                 player = mongo.findAndModify(legacyPlayer(guest.id()), upgrade,
                         FindAndModifyOptions.options().returnNew(true), Player.class);
                 if (player == null) {
@@ -95,7 +96,7 @@ class AuthServiceImpl implements AuthService {
         }
 
         String key = name.toLowerCase(Locale.ROOT);
-        Query account = Query.query(Criteria.where("usernameKey").is(key));
+        Query account = Query.query(Criteria.where(Player.USERNAME_KEY).is(key));
         Player player = mongo.findOne(account, Player.class);
         if (player == null) {
             try {
@@ -118,7 +119,7 @@ class AuthServiceImpl implements AuthService {
             throw invalidCredentials();
         }
 
-        Player player = mongo.findOne(Query.query(Criteria.where("usernameKey").is(name.toLowerCase(Locale.ROOT))),
+        Player player = mongo.findOne(Query.query(Criteria.where(Player.USERNAME_KEY).is(name.toLowerCase(Locale.ROOT))),
                 Player.class);
         boolean matches = passwords.matches(password, player == null ? dummyHash : player.passwordHash());
         if (!matches || player == null) {
@@ -131,7 +132,7 @@ class AuthServiceImpl implements AuthService {
     @Override
     public void revoke(String token) {
         if (validToken(token)) {
-            mongo.remove(Query.query(Criteria.where("_id").is(token)), PlayerSession.class);
+            mongo.remove(Query.query(Criteria.where(MongoFields.ID).is(token)), PlayerSession.class);
         }
     }
 
@@ -142,7 +143,7 @@ class AuthServiceImpl implements AuthService {
     }
 
     private Query legacyPlayer(String token) {
-        return Query.query(Criteria.where("_id").is(token).and("passwordHash").exists(false));
+        return Query.query(Criteria.where(MongoFields.ID).is(token).and(Player.PASSWORD_HASH).exists(false));
     }
 
     private boolean validToken(String token) {
