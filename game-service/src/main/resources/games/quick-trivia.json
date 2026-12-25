@@ -1,0 +1,42 @@
+{
+  "id": "quick-trivia",
+  "title": "Quick Trivia",
+  "description": "Five questions across science, geography, and more.",
+  "questions": [
+    {
+      "id": "mars",
+      "type": "SINGLE_CORRECT",
+      "prompt": "Which planet is known as the Red Planet?",
+      "options": ["Venus", "Mars", "Jupiter", "Mercury"],
+      "correctOption": 1
+    },
+    {
+      "id": "pacific",
+      "type": "SINGLE_CORRECT",
+      "prompt": "Which ocean is the largest on Earth?",
+      "options": ["Atlantic", "Indian", "Arctic", "Pacific"],
+      "correctOption": 3
+    },
+    {
+      "id": "octopus",
+      "type": "SINGLE_CORRECT",
+      "prompt": "How many hearts does an octopus have?",
+      "options": ["One", "Two", "Three", "Four"],
+      "correctOption": 2
+    },
+    {
+      "id": "gold",
+      "type": "SINGLE_CORRECT",
+      "prompt": "Which element has the chemical symbol Au?",
+      "options": ["Gold", "Silver", "Aluminum", "Argon"],
+      "correctOption": 0
+    },
+    {
+      "id": "octagon",
+      "type": "SINGLE_CORRECT",
+      "prompt": "How many sides does an octagon have?",
+      "options": ["Six", "Seven", "Eight", "Ten"],
+      "correctOption": 2
+    }
+  ]
+}

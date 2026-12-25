@@ -1,0 +1,8 @@
+.gradle/
+build/
+web/node_modules/
+web/dist/
+.env
+.DS_Store
+.idea
+bin/

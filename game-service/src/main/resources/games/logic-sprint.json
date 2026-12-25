@@ -1,0 +1,42 @@
+{
+  "id": "logic-sprint",
+  "title": "Logic Sprint",
+  "description": "Spot patterns and solve short reasoning puzzles.",
+  "questions": [
+    {
+      "id": "doubling",
+      "type": "SINGLE_CORRECT",
+      "prompt": "What comes next: 2, 4, 8, 16?",
+      "options": ["18", "20", "24", "32"],
+      "correctOption": 3
+    },
+    {
+      "id": "ordering",
+      "type": "SINGLE_CORRECT",
+      "prompt": "Maya finishes before Leo. Leo finishes before Nia. Who is last?",
+      "options": ["Maya", "Leo", "Nia", "Impossible to tell"],
+      "correctOption": 2
+    },
+    {
+      "id": "alternating",
+      "type": "SINGLE_CORRECT",
+      "prompt": "What comes next: red, blue, red, blue?",
+      "options": ["Red", "Blue", "Green", "Yellow"],
+      "correctOption": 0
+    },
+    {
+      "id": "groups",
+      "type": "SINGLE_CORRECT",
+      "prompt": "Three bags hold four marbles each. How many marbles are there?",
+      "options": ["7", "12", "14", "16"],
+      "correctOption": 1
+    },
+    {
+      "id": "rotation",
+      "type": "SINGLE_CORRECT",
+      "prompt": "An arrow points north. Turn it 180 degrees. Which way does it point?",
+      "options": ["East", "West", "South", "North"],
+      "correctOption": 2
+    }
+  ]
+}

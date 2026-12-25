@@ -1,0 +1,47 @@
+plugins {
+    id 'java'
+    id 'org.springframework.boot'
+}
+
+dependencies {
+    implementation project(':infra')
+    implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+    implementation 'org.springframework.boot:spring-boot-starter-data-mongodb'
+    implementation 'org.springframework.boot:spring-boot-starter-data-redis'
+    implementation 'org.springframework.boot:spring-boot-starter-kafka'
+    implementation 'org.springframework.security:spring-security-crypto'
+}
+
+def npm = System.getProperty('os.name').startsWith('Windows') ? 'npm.cmd' : 'npm'
+def webDir = rootProject.file('web')
+def webDist = new File(webDir, 'dist')
+
+tasks.register('installWeb', Exec) {
+    workingDir webDir
+    commandLine npm, 'ci'
+    inputs.files(new File(webDir, 'package.json'), new File(webDir, 'package-lock.json'))
+    outputs.dir(new File(webDir, 'node_modules'))
+}
+
+tasks.register('buildWeb', Exec) {
+    dependsOn 'installWeb'
+    workingDir webDir
+    commandLine npm, 'run', 'build'
+    inputs.files(fileTree(webDir) { exclude 'node_modules/**', 'dist/**' })
+    outputs.dir(webDist)
+}
+
+tasks.named('processResources') {
+    dependsOn 'buildWeb'
+    from(webDist) { into('static') }
+}
+
+tasks.register('testWeb', Exec) {
+    dependsOn 'installWeb'
+    workingDir webDir
+    commandLine npm, 'test'
+}
+
+tasks.named('check') {
+    dependsOn 'testWeb'
+}

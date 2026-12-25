@@ -1,0 +1,3 @@
+rootProject.name = 'jiogame'
+
+include 'infra', 'game-service', 'leaderboard-consumer'

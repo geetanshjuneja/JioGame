@@ -1,0 +1,39 @@
+plugins {
+    id 'base'
+    id 'org.springframework.boot' version '4.0.10' apply false
+}
+
+subprojects {
+    group = 'com.jiogame'
+    version = '0.1.0'
+
+    repositories {
+        mavenCentral()
+    }
+
+    pluginManager.withPlugin('java') {
+        java {
+            toolchain {
+                languageVersion = JavaLanguageVersion.of(21)
+            }
+        }
+
+        dependencies {
+            implementation platform(org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES)
+            testImplementation 'org.springframework.boot:spring-boot-starter-test'
+            testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+        }
+
+        tasks.named('test') {
+            useJUnitPlatform()
+        }
+    }
+}
+
+tasks.named('assemble') {
+    dependsOn ':infra:assemble', ':game-service:assemble', ':leaderboard-consumer:assemble'
+}
+
+tasks.named('check') {
+    dependsOn ':infra:check', ':game-service:check', ':leaderboard-consumer:check'
+}

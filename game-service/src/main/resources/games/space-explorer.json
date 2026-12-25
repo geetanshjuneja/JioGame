@@ -1,0 +1,42 @@
+{
+  "id": "space-explorer",
+  "title": "Space Explorer",
+  "description": "Take a quick trip through the solar system.",
+  "questions": [
+    {
+      "id": "sun",
+      "type": "SINGLE_CORRECT",
+      "prompt": "What kind of object is the Sun?",
+      "options": ["Planet", "Comet", "Star", "Moon"],
+      "correctOption": 2
+    },
+    {
+      "id": "largest",
+      "type": "SINGLE_CORRECT",
+      "prompt": "Which planet is the largest in our solar system?",
+      "options": ["Neptune", "Jupiter", "Saturn", "Earth"],
+      "correctOption": 1
+    },
+    {
+      "id": "ringed",
+      "type": "SINGLE_CORRECT",
+      "prompt": "Which planet has the most prominent rings?",
+      "options": ["Saturn", "Venus", "Mercury", "Mars"],
+      "correctOption": 0
+    },
+    {
+      "id": "nearest",
+      "type": "SINGLE_CORRECT",
+      "prompt": "Which planet is closest to the Sun?",
+      "options": ["Earth", "Mars", "Mercury", "Venus"],
+      "correctOption": 2
+    },
+    {
+      "id": "earth-moon",
+      "type": "SINGLE_CORRECT",
+      "prompt": "How many natural moons does Earth have?",
+      "options": ["Four", "Three", "Two", "One"],
+      "correctOption": 3
+    }
+  ]
+}

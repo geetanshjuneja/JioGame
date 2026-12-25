@@ -1,0 +1,42 @@
+{
+  "id": "word-play",
+  "title": "Word Play",
+  "description": "Practice vocabulary, spelling, and word patterns.",
+  "questions": [
+    {
+      "id": "synonym",
+      "type": "SINGLE_CORRECT",
+      "prompt": "Which word is closest in meaning to swift?",
+      "options": ["Quiet", "Quick", "Careful", "Tired"],
+      "correctOption": 1
+    },
+    {
+      "id": "antonym",
+      "type": "SINGLE_CORRECT",
+      "prompt": "Which word is the opposite of scarce?",
+      "options": ["Rare", "Hidden", "Small", "Plentiful"],
+      "correctOption": 3
+    },
+    {
+      "id": "plural",
+      "type": "SINGLE_CORRECT",
+      "prompt": "What is the plural of mouse when referring to the animal?",
+      "options": ["Mice", "Mouses", "Mouse", "Meese"],
+      "correctOption": 0
+    },
+    {
+      "id": "compound",
+      "type": "SINGLE_CORRECT",
+      "prompt": "Which of these is a compound word?",
+      "options": ["Purple", "Run", "Sunflower", "Garden"],
+      "correctOption": 2
+    },
+    {
+      "id": "palindrome",
+      "type": "SINGLE_CORRECT",
+      "prompt": "Which word reads the same backward and forward?",
+      "options": ["Stone", "Level", "River", "Cloud"],
+      "correctOption": 1
+    }
+  ]
+}

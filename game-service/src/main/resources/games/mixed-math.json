@@ -1,0 +1,42 @@
+{
+  "id": "mixed-math",
+  "title": "Mixed Math",
+  "description": "Solve five questions using choices and typed answers.",
+  "questions": [
+    {
+      "id": "multiples-of-four",
+      "type": "TRUE_FALSE",
+      "prompt": "Every multiple of 4 is even.",
+      "options": ["True", "False"],
+      "correctOption": 0
+    },
+    {
+      "id": "seven-times-six",
+      "type": "SINGLE_CORRECT",
+      "prompt": "What is 7 × 6?",
+      "options": ["36", "40", "42", "48"],
+      "correctOption": 2
+    },
+    {
+      "id": "divisible-by-three",
+      "type": "MULTI_CORRECT",
+      "prompt": "Which numbers are divisible by 3?",
+      "options": ["9", "10", "12", "14"],
+      "correctOptions": [0, 2]
+    },
+    {
+      "id": "decimal-sum",
+      "type": "EQUALITY_MATCH",
+      "prompt": "What is 2.5 + 1.75?",
+      "options": [],
+      "expectedValue": "4.25"
+    },
+    {
+      "id": "solve-x",
+      "type": "EQUALITY_MATCH",
+      "prompt": "Solve 3x + 2 = 20. Enter the value of x.",
+      "options": [],
+      "expectedValue": "6"
+    }
+  ]
+}

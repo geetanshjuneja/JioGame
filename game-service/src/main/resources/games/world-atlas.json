@@ -1,0 +1,42 @@
+{
+  "id": "world-atlas",
+  "title": "World Atlas",
+  "description": "Find your bearings with five geography questions.",
+  "questions": [
+    {
+      "id": "tokyo",
+      "type": "SINGLE_CORRECT",
+      "prompt": "Tokyo is the capital of which country?",
+      "options": ["China", "Thailand", "Japan", "Vietnam"],
+      "correctOption": 2
+    },
+    {
+      "id": "andes",
+      "type": "SINGLE_CORRECT",
+      "prompt": "On which continent are the Andes?",
+      "options": ["South America", "North America", "Europe", "Africa"],
+      "correctOption": 0
+    },
+    {
+      "id": "sahara",
+      "type": "SINGLE_CORRECT",
+      "prompt": "On which continent is the Sahara?",
+      "options": ["Asia", "Australia", "Europe", "Africa"],
+      "correctOption": 3
+    },
+    {
+      "id": "canada",
+      "type": "SINGLE_CORRECT",
+      "prompt": "Which city is the capital of Canada?",
+      "options": ["Toronto", "Ottawa", "Vancouver", "Montreal"],
+      "correctOption": 1
+    },
+    {
+      "id": "equator",
+      "type": "SINGLE_CORRECT",
+      "prompt": "What is the latitude of the equator?",
+      "options": ["0°", "23.5°", "45°", "90°"],
+      "correctOption": 0
+    }
+  ]
+}

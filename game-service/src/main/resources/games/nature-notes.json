@@ -1,0 +1,42 @@
+{
+  "id": "nature-notes",
+  "title": "Nature Notes",
+  "description": "Test what you know about animals and plants.",
+  "questions": [
+    {
+      "id": "photosynthesis",
+      "type": "SINGLE_CORRECT",
+      "prompt": "Which part of most plants absorbs the most light?",
+      "options": ["Leaves", "Roots", "Seeds", "Bark"],
+      "correctOption": 0
+    },
+    {
+      "id": "mammal",
+      "type": "SINGLE_CORRECT",
+      "prompt": "Which of these animals is a mammal?",
+      "options": ["Penguin", "Crocodile", "Salmon", "Dolphin"],
+      "correctOption": 3
+    },
+    {
+      "id": "metamorphosis",
+      "type": "SINGLE_CORRECT",
+      "prompt": "What does a caterpillar become after its pupa stage?",
+      "options": ["An egg", "An adult butterfly or moth", "A tadpole", "A seed"],
+      "correctOption": 1
+    },
+    {
+      "id": "largest-land",
+      "type": "SINGLE_CORRECT",
+      "prompt": "What is the largest living land animal?",
+      "options": ["White rhinoceros", "Giraffe", "African bush elephant", "Hippopotamus"],
+      "correctOption": 2
+    },
+    {
+      "id": "tentacles",
+      "type": "SINGLE_CORRECT",
+      "prompt": "Which animal typically has eight arms?",
+      "options": ["Octopus", "Starfish", "Crab", "Lobster"],
+      "correctOption": 0
+    }
+  ]
+}
