@@ -55,7 +55,8 @@ export function App() {
   const showAdmin = path === '#/admin';
   const attemptId = /^#\/play\/([a-f0-9-]+)$/.exec(path)?.[1] ?? null;
   const requestedPage = Number(new URLSearchParams(search).get('page'));
-  const page = Number.isInteger(requestedPage) && requestedPage >= 0 && requestedPage <= 2147483647
+  const maxPage = showLeaderboard ? Number.MAX_SAFE_INTEGER - 1 : 2147483647;
+  const page = Number.isInteger(requestedPage) && requestedPage >= 0 && requestedPage <= maxPage
     ? requestedPage : 0;
   const authPage = path === '#/register' || (path !== '#/login' && session?.registered === false)
     ? 'register' : 'login';
@@ -231,6 +232,7 @@ export function App() {
         )}
         {session?.registered && showLeaderboard && (
           <Leaderboard rows={currentRankingPage?.items ?? []} page={page} hasNext={currentRankingPage?.hasNext}
+            totalPages={rankingPage?.totalPages}
             loading={loading || (!currentRankingPage && !error)} unavailable={Boolean(error)}
             onRefresh={() => setRankingReload((value) => value + 1)}
             onPageChange={(next) => { window.location.hash = '#/leaderboard' + pageQuery(next); }} />

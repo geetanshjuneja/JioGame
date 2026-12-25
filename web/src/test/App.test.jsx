@@ -232,7 +232,7 @@ describe('App', () => {
     await user.click(await screen.findByRole('link', { name: 'Leaderboard' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('temporarily unavailable');
     await user.click(screen.getByRole('button', { name: 'Refresh' }));
-    const table = await screen.findByRole('table', { name: 'Top 100 players' });
+    const table = await screen.findByRole('table', { name: 'Ranked players' });
     expect(within(table).getByRole('rowheader', { name: 'GamePlayer' })).toBeVisible();
     expect(within(table).getByText('90')).toBeVisible();
     expect(readRanking).toHaveBeenCalledTimes(2);
@@ -268,6 +268,34 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Previous' }));
     expect(await screen.findByRole('rowheader', { name: 'Leader' })).toBeVisible();
     expect(fetch).toHaveBeenCalledWith('/api/leaderboard?page=1', expect.anything());
+  });
+
+  it('loads a selected leaderboard page without fetching the intervening pages', async () => {
+    const user = userEvent.setup();
+    window.history.replaceState(null, '', '/#/leaderboard');
+    const fetch = mockApi({
+      'GET /api/session': { body: player },
+      'GET /api/leaderboard?page=0': { body: {
+        items: [{ rank: 1, username: 'Leader', score: 90, gamesCompleted: 2 }],
+        page: 0, size: 10, hasNext: true, totalPages: 11,
+      } },
+      'GET /api/leaderboard?page=10': { body: {
+        items: [{ rank: 101, username: 'Final player', score: 10, gamesCompleted: 1 }],
+        page: 10, size: 10, hasNext: false, totalPages: 11,
+      } },
+    });
+    render(<App />);
+
+    const picker = await screen.findByRole('spinbutton', { name: 'Go to page' });
+    await user.clear(picker);
+    await user.type(picker, '11');
+    await user.click(screen.getByRole('button', { name: 'Go' }));
+
+    expect(await screen.findByRole('rowheader', { name: 'Final player' })).toBeVisible();
+    expect(screen.getByRole('spinbutton', { name: 'Go to page' })).toHaveValue(11);
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
+    expect(window.location.hash).toBe('#/leaderboard?page=10');
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual(['/api/session', '/api/leaderboard?page=0', '/api/leaderboard?page=10']);
   });
 
   it('shows the admin editor only for administrator sessions', async () => {

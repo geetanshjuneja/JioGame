@@ -23,7 +23,7 @@ class LeaderboardController {
     }
 
     @GetMapping("/api/leaderboard")
-    ResponseEntity<LeaderboardService.LeaderboardPage> page(@RequestParam(defaultValue = "0") int page,
+    ResponseEntity<LeaderboardService.LeaderboardPage> page(@RequestParam(defaultValue = "0") long page,
                                                               @RequestParam(defaultValue = "10") int size) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(leaderboard.page(page, size));
     }

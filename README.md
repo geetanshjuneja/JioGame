@@ -95,7 +95,7 @@ The attempt API returns the current question's `type`, prompt, and options. Subm
 
 ## Leaderboard
 
-The **Leaderboard** tab shows the top 100 players, 10 at a time. Signed-in players can call `GET /api/leaderboard?page=0&size=10` to get `items`, `page`, `size`, and `hasNext`. Page numbers start at 0. The default size is 10, with a range of 1 to 100. Each row includes its overall `rank`, `username`, `score`, `gamesCompleted`, and `lastCompletedAt`. Requests without pagination parameters still return the full top-100 array.
+The **Leaderboard** tab shows all ranked players, 10 at a time. Use the page picker to jump straight to any available page. Signed-in players can call `GET /api/leaderboard?page=0&size=10` to get `items`, `page`, `size`, `hasNext`, and `totalPages`. Page numbers start at 0. The default size is 10, with a range of 1 to 100. Each row includes its overall `rank`, `username`, `score`, `gamesCompleted`, and `lastCompletedAt`. Requests without pagination parameters still return the full top-100 array.
 
 Each player's score is the sum of their best completed score in each game. Ties go first to the player who completed more distinct games, then to the player who finished a game most recently. Player ID provides a stable order when those fields match. A replay can update the last finish time even when it earns fewer points.
 

@@ -2,7 +2,7 @@ import Pagination from './Pagination.jsx';
 
 const numbers = new Intl.NumberFormat();
 
-export default function Leaderboard({ rows, page = 0, hasNext, loading, unavailable, onRefresh, onPageChange }) {
+export default function Leaderboard({ rows, page = 0, hasNext, totalPages, loading, unavailable, onRefresh, onPageChange }) {
   return (
     <section aria-labelledby="ranking-title">
       <div className="ranking-heading">
@@ -17,7 +17,7 @@ export default function Leaderboard({ rows, page = 0, hasNext, loading, unavaila
       )}
       {rows.length > 0 && (
         <div className="ranking-panel">
-          <table aria-label="Top 100 players">
+          <table aria-label="Ranked players">
             <thead>
               <tr>
                 <th scope="col">Rank</th>
@@ -39,7 +39,7 @@ export default function Leaderboard({ rows, page = 0, hasNext, loading, unavaila
           </table>
         </div>
       )}
-      <Pagination label="Leaderboard pages" page={page} hasNext={hasNext} disabled={loading}
+      <Pagination label="Leaderboard pages" page={page} hasNext={hasNext} totalPages={totalPages} disabled={loading}
         onPageChange={onPageChange} />
     </section>
   );

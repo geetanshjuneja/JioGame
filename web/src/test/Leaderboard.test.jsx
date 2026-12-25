@@ -10,7 +10,7 @@ describe('Leaderboard', () => {
       { rank: 2, username: 'Ada', gamesCompleted: 1, score: 50 },
     ]} />);
 
-    const rows = within(screen.getByRole('table', { name: 'Top 100 players' })).getAllByRole('row');
+    const rows = within(screen.getByRole('table', { name: 'Ranked players' })).getAllByRole('row');
     expect(within(rows[1]).getByRole('rowheader', { name: 'Zoe' })).toBeVisible();
     expect(within(rows[1]).getByText('90')).toBeVisible();
     expect(within(rows[2]).getByRole('rowheader', { name: 'Ada' })).toBeVisible();

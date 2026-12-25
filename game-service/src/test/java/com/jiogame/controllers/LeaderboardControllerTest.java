@@ -55,7 +55,7 @@ class LeaderboardControllerTest {
     void servesTheRequestedPageWithTheDefaultSize() throws Exception {
         when(auth.findSignedInPlayer("session")).thenReturn(new Player("p", "Player", Instant.EPOCH, null, null));
         when(leaderboard.page(1, 10)).thenReturn(new LeaderboardService.LeaderboardPage(List.of(
-                new LeaderboardService.LeaderboardRow(11, "Player", 50, 1, Instant.EPOCH)), 1, 10, true));
+                new LeaderboardService.LeaderboardRow(11, "Player", 50, 1, Instant.EPOCH)), 1, 10, true, 4));
 
         mvc.perform(get("/api/leaderboard").param("page", "1").cookie(new Cookie(AuthService.SESSION_COOKIE, "session")))
                 .andExpect(status().isOk())
@@ -64,7 +64,8 @@ class LeaderboardControllerTest {
                 .andExpect(jsonPath("$.items[0].username").value("Player"))
                 .andExpect(jsonPath("$.page").value(1))
                 .andExpect(jsonPath("$.size").value(10))
-                .andExpect(jsonPath("$.hasNext").value(true));
+                .andExpect(jsonPath("$.hasNext").value(true))
+                .andExpect(jsonPath("$.totalPages").value(4));
     }
 
     @Test

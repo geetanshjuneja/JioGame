@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
@@ -64,38 +65,42 @@ public class LeaderboardService implements ApplicationRunner {
         return page(0, TOP_LIMIT).items();
     }
 
-    /** Reads one page of ranked players, with a lookahead bounded by the top 100. */
-    public LeaderboardPage page(int page, int size) {
+    /** Reads the requested rank range and counts pages across the full sorted set. */
+    public LeaderboardPage page(long page, int size) {
         if (page < 0 || size < 1 || size > TOP_LIMIT) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Use page >= 0 and a size between 1 and 100.");
         }
-        long offset = (long) page * size;
-        if (offset >= TOP_LIMIT) {
-            return new LeaderboardPage(List.of(), page, size, false);
-        }
-
+        long offset;
         List<RankedPlayer> ranks;
-        boolean hasNext;
+        long totalPages;
         try {
             if (!Boolean.TRUE.equals(redis.hasKey(LeaderboardRedis.READY))) {
                 throw unavailable();
             }
-            var members = redis.opsForZSet().range(LeaderboardRedis.RANKS, offset, Math.min(offset + size, TOP_LIMIT - 1));
-            hasNext = members != null && members.size() > size;
-            ranks = members == null ? List.of() : members.stream().limit(size).map(RankedPlayer::parse).toList();
+            var sortedSet = redis.opsForZSet();
+            long rankedPlayers = Objects.requireNonNullElse(sortedSet.zCard(LeaderboardRedis.RANKS), 0L);
+            totalPages = Math.ceilDiv(rankedPlayers, size);
+            if (page >= totalPages) {
+                return new LeaderboardPage(List.of(), page, size, false, totalPages);
+            }
+            offset = page * size;
+            long last = offset + Math.min(size, rankedPlayers - offset) - 1;
+            var members = sortedSet.range(LeaderboardRedis.RANKS, offset, last);
+            ranks = members == null ? List.of() : members.stream().map(RankedPlayer::parse).toList();
         } catch (DataAccessException failure) {
             throw unavailable();
         }
 
+        boolean hasNext = page + 1 < totalPages;
         if (ranks.isEmpty()) {
-            return new LeaderboardPage(List.of(), page, size, false);
+            return new LeaderboardPage(List.of(), page, size, hasNext, totalPages);
         }
 
         var playerIds = ranks.stream().map(RankedPlayer::playerId).toList();
         Map<String, Player> players = mongo.find(Query.query(Criteria.where("_id").in(playerIds)), Player.class)
                 .stream().collect(Collectors.toMap(Player::id, Function.identity()));
         var result = new ArrayList<LeaderboardRow>(ranks.size());
-        int position = (int) offset;
+        long position = offset;
         for (RankedPlayer ranked : ranks) {
             position++;
             Player player = players.get(ranked.playerId());
@@ -104,7 +109,7 @@ public class LeaderboardService implements ApplicationRunner {
                         ranked.gamesCompleted(), ranked.lastCompletedAt()));
             }
         }
-        return new LeaderboardPage(result, page, size, hasNext);
+        return new LeaderboardPage(result, page, size, hasNext, totalPages);
     }
 
     private void backfillCompletedGames() {
@@ -130,7 +135,7 @@ public class LeaderboardService implements ApplicationRunner {
         return new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "The leaderboard is temporarily unavailable.");
     }
 
-    public record LeaderboardPage(List<LeaderboardRow> items, int page, int size, boolean hasNext) {}
+    public record LeaderboardPage(List<LeaderboardRow> items, long page, int size, boolean hasNext, long totalPages) {}
 
-    public record LeaderboardRow(int rank, String username, long score, int gamesCompleted, Instant lastCompletedAt) {}
+    public record LeaderboardRow(long rank, String username, long score, int gamesCompleted, Instant lastCompletedAt) {}
 }

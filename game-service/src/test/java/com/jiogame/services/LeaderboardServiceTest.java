@@ -3,7 +3,9 @@ package com.jiogame.services;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -53,6 +55,7 @@ class LeaderboardServiceTest {
         var b = entry("b", 1, 20, FIRST);
         when(redis.hasKey(READY)).thenReturn(true);
         when(redis.opsForZSet()).thenReturn(sortedSet);
+        when(sortedSet.zCard(RANKS)).thenReturn(108L);
         when(sortedSet.range(RANKS, 0, 99)).thenReturn(new LinkedHashSet<>(
                 List.of(LeaderboardRedis.member(a), LeaderboardRedis.member(b))));
         when(mongo.find(any(Query.class), eq(Player.class))).thenReturn(List.of(
@@ -64,20 +67,21 @@ class LeaderboardServiceTest {
     }
 
     @Test
-    void readsOnlyTheRequestedPageAndLookaheadWithAbsoluteRanks() {
+    void readsOnlyTheRequestedPageWithAbsoluteRanks() {
         var first = entry("a", 2, 50, FIRST);
         var second = entry("b", 1, 20, FIRST);
-        var lookahead = entry("c", 1, 10, FIRST);
         when(redis.hasKey(READY)).thenReturn(true);
         when(redis.opsForZSet()).thenReturn(sortedSet);
-        when(sortedSet.range(RANKS, 2, 4)).thenReturn(new LinkedHashSet<>(List.of(
-                LeaderboardRedis.member(first), LeaderboardRedis.member(second), LeaderboardRedis.member(lookahead))));
+        when(sortedSet.zCard(RANKS)).thenReturn(5L);
+        when(sortedSet.range(RANKS, 2, 3)).thenReturn(new LinkedHashSet<>(List.of(
+                LeaderboardRedis.member(first), LeaderboardRedis.member(second))));
         when(mongo.find(any(Query.class), eq(Player.class))).thenReturn(List.of(
                 new Player("b", "Fourth", FIRST, null, null), new Player("a", "Third", FIRST, null, null)));
 
         var page = leaderboard.page(1, 2);
 
         assertThat(page.hasNext()).isTrue();
+        assertThat(page.totalPages()).isEqualTo(3);
         assertThat(page.items()).containsExactly(
                 new LeaderboardService.LeaderboardRow(3, "Third", 50, 2, FIRST),
                 new LeaderboardService.LeaderboardRow(4, "Fourth", 20, 1, FIRST));
@@ -88,27 +92,38 @@ class LeaderboardServiceTest {
     }
 
     @Test
-    void stopsAtRankOneHundredEvenWhenTheRequestedPageHasRoomForMore() {
-        var last = entry("a", 1, 10, FIRST);
+    void readsTheEleventhPageWithRanksAboveOneHundred() {
+        var player = entry("a", 1, 10, FIRST);
         when(redis.hasKey(READY)).thenReturn(true);
         when(redis.opsForZSet()).thenReturn(sortedSet);
-        when(sortedSet.range(RANKS, 99, 99)).thenReturn(Set.of(LeaderboardRedis.member(last)));
+        when(sortedSet.zCard(RANKS)).thenReturn(105L);
+        when(sortedSet.range(RANKS, 100, 104)).thenReturn(Set.of(LeaderboardRedis.member(player)));
         when(mongo.find(any(Query.class), eq(Player.class)))
-                .thenReturn(List.of(new Player("a", "Last", FIRST, null, null)));
+                .thenReturn(List.of(new Player("a", "Last page", FIRST, null, null)));
 
-        assertThat(leaderboard.page(11, 9)).isEqualTo(new LeaderboardService.LeaderboardPage(
-                List.of(new LeaderboardService.LeaderboardRow(100, "Last", 10, 1, FIRST)), 11, 9, false));
+        assertThat(leaderboard.page(10, 10)).isEqualTo(new LeaderboardService.LeaderboardPage(
+                List.of(new LeaderboardService.LeaderboardRow(101, "Last page", 10, 1, FIRST)), 10, 10, false, 11));
     }
 
     @Test
-    void validatesPageParametersAndReturnsAnEmptyPagePastTheRankingLimit() {
+    void validatesPageParametersBeforeAccessingRedis() {
         assertThatExceptionOfType(ResponseStatusException.class).isThrownBy(() -> leaderboard.page(-1, 10))
                 .satisfies(error -> assertThat(error.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
         assertThatExceptionOfType(ResponseStatusException.class).isThrownBy(() -> leaderboard.page(0, 101))
                 .satisfies(error -> assertThat(error.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
-        assertThat(leaderboard.page(Integer.MAX_VALUE, 100)).isEqualTo(
-                new LeaderboardService.LeaderboardPage(List.of(), Integer.MAX_VALUE, 100, false));
         verifyNoInteractions(redis, mongo);
+    }
+
+    @Test
+    void returnsTheAvailablePageCountPastTheLastPageWithoutLoadingPlayers() {
+        when(redis.hasKey(READY)).thenReturn(true);
+        when(redis.opsForZSet()).thenReturn(sortedSet);
+        when(sortedSet.zCard(RANKS)).thenReturn(128L);
+
+        assertThat(leaderboard.page(Long.MAX_VALUE, 10)).isEqualTo(
+                new LeaderboardService.LeaderboardPage(List.of(), Long.MAX_VALUE, 10, false, 13));
+        verify(sortedSet, never()).range(eq(RANKS), anyLong(), anyLong());
+        verifyNoInteractions(mongo);
     }
 
     @Test
@@ -118,7 +133,8 @@ class LeaderboardServiceTest {
 
         assertThatExceptionOfType(ResponseStatusException.class).isThrownBy(leaderboard::top100)
                 .satisfies(error -> assertThat(error.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE));
-        assertThat(leaderboard.top100()).isEmpty();
+        assertThat(leaderboard.page(0, 10)).isEqualTo(
+                new LeaderboardService.LeaderboardPage(List.of(), 0, 10, false, 0));
         verifyNoInteractions(mongo);
     }
 
