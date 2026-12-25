@@ -78,6 +78,8 @@ Spring Boot validates answers and stores progress in MongoDB. The browser receiv
 
 `POST /api/games/{gameId}/attempts?startNew=true` creates a fresh attempt. Without that flag the endpoint resumes the newest unfinished attempt or creates one if needed. `GET /api/attempts/{attemptId}` loads a saved attempt.
 
+The game service caches up to 256 catalog pages in Guava for 30 seconds. Startup seeding and successful admin saves clear the local cache, because a title change can move games between pages. Each game-service instance has its own cache. An edit made on another instance becomes visible after the cached page expires. Player progress and the game definition used to start an attempt are read from MongoDB.
+
 ## Question formats
 
 **Mixed Math** includes all four formats. Every correct answer earns 10 points. A multiple-correct question requires the full set of correct choices for credit. Numeric equality accepts equivalent integers and decimals, such as `2.5` and `2.50`.

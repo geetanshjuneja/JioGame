@@ -25,11 +25,13 @@ class GameSeed implements ApplicationRunner {
     private final MongoTemplate mongo;
     private final ObjectMapper json;
     private final ResourcePatternResolver resources;
+    private final GameCatalogCache catalogCache;
 
-    GameSeed(MongoTemplate mongo, ObjectMapper json, ResourcePatternResolver resources) {
+    GameSeed(MongoTemplate mongo, ObjectMapper json, ResourcePatternResolver resources, GameCatalogCache catalogCache) {
         this.mongo = mongo;
         this.json = json;
         this.resources = resources;
+        this.catalogCache = catalogCache;
     }
 
     @Override
@@ -40,6 +42,7 @@ class GameSeed implements ApplicationRunner {
                             .setOnInsert("description", game.description())
                             .setOnInsert("questions", game.questions()), Game.class);
         }
+        catalogCache.invalidate();
     }
 
     private List<Game> loadGames() throws IOException {

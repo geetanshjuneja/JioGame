@@ -2,6 +2,8 @@ package com.jiogame.services;
 
 import com.jiogame.db.Attempt;
 import com.jiogame.db.Game;
+import com.jiogame.db.GameCatalogCache;
+import com.jiogame.db.GameCatalogCache.GameMetadata;
 import com.jiogame.db.QuestionType;
 import com.jiogame.dto.AnswerSubmission;
 import java.time.Instant;
@@ -28,10 +30,12 @@ public class GameService {
 
     private final MongoTemplate mongo;
     private final GameCompletionService completion;
+    private final GameCatalogCache catalogCache;
 
-    GameService(MongoTemplate mongo, GameCompletionService completion) {
+    GameService(MongoTemplate mongo, GameCompletionService completion, GameCatalogCache catalogCache) {
         this.mongo = mongo;
         this.completion = completion;
+        this.catalogCache = catalogCache;
     }
 
     /** Lists one page of games with unfinished progress for those games. */
@@ -45,26 +49,23 @@ public class GameService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Page offset is too large.");
         }
 
-        var query = new Query().with(Sort.by("title", "_id")).skip(offset).limit(size + 1);
-        List<Game> found = mongo.find(query, Game.class);
-        boolean hasNext = found.size() > size;
-        List<Game> games = found.subList(0, Math.min(size, found.size()));
-        Map<String, Attempt> unfinished = unfinishedAttempts(playerId, games);
-        List<GameView> items = games.stream().map(game -> {
+        var metadata = catalogCache.page(offset, size);
+        Map<String, Attempt> unfinished = unfinishedAttempts(playerId, metadata.items());
+        List<GameView> items = metadata.items().stream().map(game -> {
             Attempt active = unfinished.get(game.id());
-            return new GameView(game.id(), game.title(), game.description(), game.questions().size(),
+            return new GameView(game.id(), game.title(), game.description(), game.questionCount(),
                     game.maxScore(), active == null ? 0 : active.nextIndex(), active != null,
                     active == null ? null : active.id(),
                     active == null || active.gameSnapshot() == null ? null : active.gameSnapshot().questions().size());
         }).toList();
-        return new GamePage(items, page, size, hasNext);
+        return new GamePage(items, page, size, metadata.hasNext());
     }
 
-    private Map<String, Attempt> unfinishedAttempts(String playerId, List<Game> games) {
+    private Map<String, Attempt> unfinishedAttempts(String playerId, List<GameMetadata> games) {
         if (games.isEmpty()) {
             return Map.of();
         }
-        var gameIds = games.stream().map(Game::id).toList();
+        var gameIds = games.stream().map(GameMetadata::id).toList();
         var query = Query.query(unfinishedFor(playerId).and("gameId").in(gameIds)).with(NEWEST_ATTEMPT);
         return mongo.find(query, Attempt.class).stream()
                 .collect(Collectors.toMap(Attempt::gameId, Function.identity(), (latest, older) -> latest));

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -12,6 +13,7 @@ import static org.mockito.Mockito.when;
 import com.jiogame.db.Attempt;
 import com.jiogame.db.QuestionType;
 import com.jiogame.db.Game;
+import com.jiogame.db.GameCatalogCache;
 import com.jiogame.dto.AnswerSubmission;
 import java.time.Instant;
 import java.util.List;
@@ -53,7 +55,7 @@ class GameServiceTest {
         when(mongo.find(any(Query.class), eq(Attempt.class)))
                 .thenReturn(List.of(active(List.of(FIRST_ANSWER)), older));
 
-        var result = new GameService(mongo, completion).catalog("player", 3, 2);
+        var result = service().catalog("player", 3, 2);
 
         assertThat(result.page()).isEqualTo(3);
         assertThat(result.size()).isEqualTo(2);
@@ -78,10 +80,27 @@ class GameServiceTest {
     }
 
     @Test
+    void reusesPageMetadataAcrossPlayersWhileReadingEachPlayersProgress() {
+        when(mongo.find(any(Query.class), eq(Game.class))).thenReturn(List.of(GAME));
+        when(mongo.find(any(Query.class), eq(Attempt.class)))
+                .thenReturn(List.of(active(List.of(FIRST_ANSWER))), List.of());
+        var service = service();
+
+        assertThat(service.catalog("player", 0, 4).items().getFirst().answeredCount()).isEqualTo(1);
+        assertThat(service.catalog("other-player", 0, 4).items().getFirst().answeredCount()).isZero();
+
+        verify(mongo).find(any(Query.class), eq(Game.class));
+        var queries = ArgumentCaptor.forClass(Query.class);
+        verify(mongo, times(2)).find(queries.capture(), eq(Attempt.class));
+        assertThat(queries.getAllValues()).extracting(query -> query.getQueryObject().getString("playerId"))
+                .containsExactly("player", "other-player");
+    }
+
+    @Test
     void anEmptyPageHasNoNextPageAndDoesNotLookUpAttempts() {
         when(mongo.find(any(Query.class), eq(Game.class))).thenReturn(List.of());
 
-        var result = new GameService(mongo, completion).catalog("player", 10, 4);
+        var result = service().catalog("player", 10, 4);
 
         assertThat(result).isEqualTo(new GameService.GamePage(List.of(), 10, 4, false));
         verify(mongo, never()).find(any(Query.class), eq(Attempt.class));
@@ -90,7 +109,7 @@ class GameServiceTest {
     @ParameterizedTest
     @CsvSource({"-1, 4", "0, 0", "0, 51", "2147483647, 50"})
     void rejectsInvalidPaginationBeforeQueryingMongo(int page, int size) {
-        assertStatus(HttpStatus.BAD_REQUEST, () -> new GameService(mongo, completion).catalog("player", page, size));
+        assertStatus(HttpStatus.BAD_REQUEST, () -> service().catalog("player", page, size));
         verifyNoInteractions(mongo);
     }
 
@@ -100,7 +119,7 @@ class GameServiceTest {
         when(mongo.findAndModify(any(Query.class), any(UpdateDefinition.class), any(FindAndModifyOptions.class),
                 eq(Attempt.class))).thenReturn(active(List.of(FIRST_ANSWER)));
 
-        var result = new GameService(mongo, completion).start("player", GAME.id(), false);
+        var result = service().start("player", GAME.id(), false);
 
         assertThat(result.nextQuestion())
                 .isEqualTo(new GameService.QuestionView("second", "Second question", List.of("True", "False"),
@@ -123,7 +142,7 @@ class GameServiceTest {
                 eq(Attempt.class))).thenThrow(new DuplicateKeyException("active attempt exists"));
         when(mongo.findOne(any(Query.class), eq(Attempt.class))).thenReturn(null, active(List.of()));
 
-        assertThat(new GameService(mongo, completion).start("player", GAME.id(), false).id()).isEqualTo("attempt");
+        assertThat(service().start("player", GAME.id(), false).id()).isEqualTo("attempt");
     }
 
     @Test
@@ -131,7 +150,7 @@ class GameServiceTest {
         when(mongo.findById(GAME.id(), Game.class)).thenReturn(GAME);
         when(mongo.findOne(any(Query.class), eq(Attempt.class))).thenReturn(active(List.of(FIRST_ANSWER)));
 
-        var result = new GameService(mongo, completion).start("player", GAME.id(), false);
+        var result = service().start("player", GAME.id(), false);
 
         assertThat(result.id()).isEqualTo("attempt");
         assertThat(result.totalScore()).isEqualTo(10);
@@ -157,7 +176,7 @@ class GameServiceTest {
                     attempt.activeKey(), attempt.answers(), attempt.nextIndex(), attempt.totalScore(),
                     attempt.completedAt(), attempt.startedAt());
         });
-        var service = new GameService(mongo, completion);
+        var service = service();
 
         var first = service.start("player", GAME.id(), true);
         var second = service.start("player", GAME.id(), true);
@@ -177,7 +196,7 @@ class GameServiceTest {
                 List.of(), 0, 0, null, Instant.EPOCH, GAME);
         when(mongo.findOne(any(Query.class), eq(Attempt.class))).thenReturn(attempt);
 
-        var view = new GameService(mongo, completion).getAttempt("player", "attempt");
+        var view = service().getAttempt("player", "attempt");
 
         assertThat(view.nextQuestion().id()).isEqualTo("first");
         assertThat(view.questionCount()).isEqualTo(2);
@@ -186,14 +205,14 @@ class GameServiceTest {
 
     @Test
     void rejectsAnUnknownGameBeforeCreatingAnAttempt() {
-        assertStatus(HttpStatus.NOT_FOUND, () -> new GameService(mongo, completion).start("player", "missing", false));
+        assertStatus(HttpStatus.NOT_FOUND, () -> service().start("player", "missing", false));
         verify(mongo, never()).findAndModify(any(Query.class), any(UpdateDefinition.class),
                 any(FindAndModifyOptions.class), eq(Attempt.class));
     }
 
     @Test
     void looksUpAnAttemptByBothItsIdAndItsOwner() {
-        assertStatus(HttpStatus.NOT_FOUND, () -> new GameService(mongo, completion).getAttempt("another-player", "attempt"));
+        assertStatus(HttpStatus.NOT_FOUND, () -> service().getAttempt("another-player", "attempt"));
 
         var query = ArgumentCaptor.forClass(Query.class);
         verify(mongo).findOne(query.capture(), eq(Attempt.class));
@@ -210,7 +229,7 @@ class GameServiceTest {
         when(mongo.findAndModify(any(Query.class), any(UpdateDefinition.class), any(FindAndModifyOptions.class),
                 eq(Attempt.class))).thenReturn(active(List.of(answer)));
 
-        var result = new GameService(mongo, completion).answer("player", "attempt", single("first", option));
+        var result = service().answer("player", "attempt", single("first", option));
 
         assertThat(result.totalScore()).isEqualTo(points);
         assertThat(result.answers()).containsExactly(answer);
@@ -235,7 +254,7 @@ class GameServiceTest {
         when(completion.complete(any(Query.class), any(Update.class)))
                 .thenReturn(completed);
 
-        var result = new GameService(mongo, completion).answer("player", "attempt", single("second", 0));
+        var result = service().answer("player", "attempt", single("second", 0));
 
         assertThat(result.completed()).isTrue();
         assertThat(result.nextQuestion()).isNull();
@@ -251,7 +270,7 @@ class GameServiceTest {
     void rejectsOutOfOrderAndInvalidOptionsWithoutWriting() {
         when(mongo.findById(GAME.id(), Game.class)).thenReturn(GAME);
         when(mongo.findOne(any(Query.class), eq(Attempt.class))).thenReturn(active(List.of()));
-        var service = new GameService(mongo, completion);
+        var service = service();
 
         assertStatus(HttpStatus.CONFLICT, () -> service.answer("player", "attempt", single("second", 0)));
         assertStatus(HttpStatus.BAD_REQUEST, () -> service.answer("player", "attempt", single("first", 2)));
@@ -261,7 +280,7 @@ class GameServiceTest {
 
     @Test
     void rejectsMissingOrConflictingAnswersBeforeReadingTheDatabase() {
-        var service = new GameService(mongo, completion);
+        var service = service();
         assertStatus(HttpStatus.BAD_REQUEST, () -> service.answer("player", "attempt", single(null, 0)));
         assertStatus(HttpStatus.BAD_REQUEST, () -> service.answer("player", "attempt", single("first", null)));
         assertStatus(HttpStatus.BAD_REQUEST, () -> service.answer("player", "attempt", single("first", -1)));
@@ -274,7 +293,7 @@ class GameServiceTest {
     void returnsTheSavedScoreForAnExactRetryAndRejectsAChangedAnswer() {
         when(mongo.findById(GAME.id(), Game.class)).thenReturn(GAME);
         when(mongo.findOne(any(Query.class), eq(Attempt.class))).thenReturn(active(List.of(FIRST_ANSWER)));
-        var service = new GameService(mongo, completion);
+        var service = service();
 
         assertThat(service.answer("player", "attempt", single("first", 1)).totalScore()).isEqualTo(10);
         assertStatus(HttpStatus.CONFLICT, () -> service.answer("player", "attempt", single("first", 0)));
@@ -288,7 +307,7 @@ class GameServiceTest {
         when(mongo.findOne(any(Query.class), eq(Attempt.class)))
                 .thenReturn(active(List.of()), active(List.of(FIRST_ANSWER)));
 
-        var result = new GameService(mongo, completion).answer("player", "attempt", single("first", 1));
+        var result = service().answer("player", "attempt", single("first", 1));
 
         assertThat(result.totalScore()).isEqualTo(10);
         assertThat(result.answers()).containsExactly(FIRST_ANSWER);
@@ -305,7 +324,7 @@ class GameServiceTest {
         when(mongo.findById(GAME.id(), Game.class)).thenReturn(numeric);
         when(mongo.findOne(any(Query.class), eq(Attempt.class))).thenReturn(completed);
 
-        var result = new GameService(mongo, completion).answer("player", "attempt",
+        var result = service().answer("player", "attempt",
                 new AnswerSubmission("decimal", null, null, "2.50"));
 
         assertThat(result.totalScore()).isEqualTo(10);
@@ -327,5 +346,9 @@ class GameServiceTest {
     private static void assertStatus(HttpStatus status, Runnable operation) {
         assertThatExceptionOfType(ResponseStatusException.class).isThrownBy(operation::run)
                 .satisfies(error -> assertThat(error.getStatusCode()).isEqualTo(status));
+    }
+
+    private GameService service() {
+        return new GameService(mongo, completion, new GameCatalogCache(mongo));
     }
 }

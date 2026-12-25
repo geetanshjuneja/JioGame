@@ -3,9 +3,9 @@ package com.jiogame.db;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -28,14 +28,17 @@ import tools.jackson.databind.json.JsonMapper;
 @ExtendWith(MockitoExtension.class)
 class GameSeedTest {
     @Mock MongoTemplate mongo;
+    @Mock GameCatalogCache catalogCache;
 
     @Test
     void seedsSevenGamesFromJsonWithoutReplacingExistingGameData() throws Exception {
-        new GameSeed(mongo, JsonMapper.builder().build(), new PathMatchingResourcePatternResolver()).run(null);
+        new GameSeed(mongo, JsonMapper.builder().build(), new PathMatchingResourcePatternResolver(), catalogCache).run(null);
 
         var query = ArgumentCaptor.forClass(Query.class);
         var update = ArgumentCaptor.forClass(UpdateDefinition.class);
-        verify(mongo, times(7)).upsert(query.capture(), update.capture(), eq(Game.class));
+        var writes = inOrder(mongo, catalogCache);
+        writes.verify(mongo, times(7)).upsert(query.capture(), update.capture(), eq(Game.class));
+        writes.verify(catalogCache).invalidate();
         var ids = query.getAllValues().stream().map(entry -> entry.getQueryObject().getString("_id")).toList();
         assertThat(ids).containsExactlyInAnyOrder("quick-trivia", "logic-sprint", "mixed-math", "nature-notes", "space-explorer", "world-atlas", "word-play");
         assertThat(update.getAllValues().get(ids.indexOf("mixed-math")).getUpdateObject().get("$setOnInsert", Document.class)
@@ -78,9 +81,9 @@ class GameSeedTest {
         var malformed = new ByteArrayResource("{".getBytes(StandardCharsets.UTF_8), "broken.json");
         when(resources.getResources("classpath*:games/*.json")).thenReturn(new Resource[] {valid, malformed});
 
-        var seeder = new GameSeed(mongo, JsonMapper.builder().build(), resources);
+        var seeder = new GameSeed(mongo, JsonMapper.builder().build(), resources, catalogCache);
         assertThatThrownBy(() -> seeder.run(null)).isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("broken.json");
-        verifyNoInteractions(mongo);
+        verifyNoInteractions(mongo, catalogCache);
     }
 }

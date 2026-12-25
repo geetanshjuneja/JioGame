@@ -2,6 +2,7 @@ package com.jiogame.services;
 
 import com.jiogame.db.Attempt;
 import com.jiogame.db.Game;
+import com.jiogame.db.GameCatalogCache;
 import com.jiogame.db.QuestionType;
 import java.util.HashSet;
 import java.util.List;
@@ -22,9 +23,11 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 public class AdminGameService {
     private final MongoTemplate mongo;
+    private final GameCatalogCache catalogCache;
 
-    AdminGameService(MongoTemplate mongo) {
+    AdminGameService(MongoTemplate mongo, GameCatalogCache catalogCache) {
         this.mongo = mongo;
+        this.catalogCache = catalogCache;
     }
 
     public List<GameSummary> list() {
@@ -42,7 +45,9 @@ public class AdminGameService {
     }
 
     public Game create(GameDraft draft) {
-        return mongo.insert(definition(UUID.randomUUID().toString(), draft, 1L));
+        Game saved = mongo.insert(definition(UUID.randomUUID().toString(), draft, 1L));
+        catalogCache.invalidate();
+        return saved;
     }
 
     /** Saves a revision once the previous definition is pinned to legacy attempts. */
@@ -64,6 +69,7 @@ public class AdminGameService {
         if (saved == null) {
             throw staleEdit();
         }
+        catalogCache.invalidate();
         return saved;
     }
 
