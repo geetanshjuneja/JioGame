@@ -2,10 +2,11 @@ package com.jiogame.services;
 
 import com.jiogame.db.Attempt;
 import com.jiogame.db.Game;
-import com.jiogame.db.GameCatalogCache;
 import com.jiogame.db.GameCatalogCache.GameMetadata;
-import com.jiogame.db.QuestionType;
+import com.jiogame.db.GameCatalogCache;
 import com.jiogame.dto.AnswerSubmission;
+import com.jiogame.services.interfaces.GameCompletionService;
+import com.jiogame.services.interfaces.GameService;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -25,20 +26,20 @@ import org.springframework.web.server.ResponseStatusException;
 
 /** Manages game attempts, server-side scoring, and progress for the owning player. */
 @Service
-public class GameService {
+class GameServiceImpl implements GameService {
     private static final Sort NEWEST_ATTEMPT = Sort.by(Sort.Direction.DESC, "startedAt", "_id");
 
     private final MongoTemplate mongo;
     private final GameCompletionService completion;
     private final GameCatalogCache catalogCache;
 
-    GameService(MongoTemplate mongo, GameCompletionService completion, GameCatalogCache catalogCache) {
+    GameServiceImpl(MongoTemplate mongo, GameCompletionService completion, GameCatalogCache catalogCache) {
         this.mongo = mongo;
         this.completion = completion;
         this.catalogCache = catalogCache;
     }
 
-    /** Lists one page of games with unfinished progress for those games. */
+    @Override
     public GamePage catalog(String playerId, int page, int size) {
         if (page < 0 || size < 1 || size > 50) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
@@ -71,7 +72,7 @@ public class GameService {
                 .collect(Collectors.toMap(Attempt::gameId, Function.identity(), (latest, older) -> latest));
     }
 
-    /** Starts a fresh attempt on request, or resumes the newest unfinished attempt when available. */
+    @Override
     public AttemptView start(String playerId, String gameId, boolean startNew) {
         Game game = getGame(gameId);
         if (startNew) {
@@ -113,16 +114,13 @@ public class GameService {
         return Criteria.where("playerId").is(playerId).and("completedAt").isNull();
     }
 
-    /** Loads a playthrough owned by the given player. */
+    @Override
     public AttemptView getAttempt(String playerId, String attemptId) {
         Attempt attempt = ownedAttempt(playerId, attemptId);
         return view(gameFor(attempt), attempt);
     }
 
-    /**
-     * Scores the current question and advances the attempt in one conditional write.
-     * An identical retry returns saved progress without scoring twice.
-     */
+    @Override
     public AttemptView answer(String playerId, String attemptId, AnswerSubmission submission) {
         validateSubmission(submission);
         Attempt attempt = ownedAttempt(playerId, attemptId);
@@ -239,16 +237,4 @@ public class GameService {
         return new AttemptView(attempt.id(), game.id(), game.title(), game.questions().size(),
                 game.maxScore(), attempt.totalScore(), attempt.answers(), next, attempt.completedAt() != null);
     }
-
-    public record GamePage(List<GameView> items, int page, int size, boolean hasNext) {}
-
-    public record GameView(String id, String title, String description, int questionCount, int maxScore,
-                    int answeredCount, boolean inProgress, String ongoingAttemptId, Integer ongoingQuestionCount) {}
-
-    /** Public question data with the prompt and answer choices. */
-    public record QuestionView(String id, String prompt, List<String> options, QuestionType type) {}
-
-    public record AttemptView(String id, String gameId, String title, int questionCount, int maxScore,
-                       int totalScore, List<Attempt.Answer> answers, QuestionView nextQuestion,
-                       boolean completed) {}
 }

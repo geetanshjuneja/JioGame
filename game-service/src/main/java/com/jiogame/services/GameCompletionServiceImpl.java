@@ -3,6 +3,7 @@ package com.jiogame.services;
 import com.jiogame.db.Attempt;
 import com.jiogame.db.LeaderboardEntry;
 import com.jiogame.db.LeaderboardPublishEvent;
+import com.jiogame.services.interfaces.GameCompletionService;
 import com.mongodb.MongoException;
 import com.mongodb.ReadConcern;
 import com.mongodb.TransactionOptions;
@@ -20,7 +21,7 @@ import org.springframework.stereotype.Service;
 
 /** Commits the final answer and its pending leaderboard update together. */
 @Service
-class GameCompletionService {
+class GameCompletionServiceImpl implements GameCompletionService {
     private static final TransactionOptions TRANSACTION = TransactionOptions.builder()
             .readConcern(ReadConcern.SNAPSHOT).writeConcern(WriteConcern.MAJORITY).build();
 
@@ -28,13 +29,14 @@ class GameCompletionService {
     private final MongoTemplate mongo;
     private final LeaderboardEventPublisher publisher;
 
-    GameCompletionService(MongoClient client, MongoTemplate mongo, LeaderboardEventPublisher publisher) {
+    GameCompletionServiceImpl(MongoClient client, MongoTemplate mongo, LeaderboardEventPublisher publisher) {
         this.client = client;
         this.mongo = mongo;
         this.publisher = publisher;
     }
 
-    Attempt complete(Query expectedStep, Update changes) {
+    @Override
+    public Attempt complete(Query expectedStep, Update changes) {
         Completion completion;
         try {
             completion = commit(expectedStep, changes);

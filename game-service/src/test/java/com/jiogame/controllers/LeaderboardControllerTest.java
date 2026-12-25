@@ -9,8 +9,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.jiogame.db.Player;
 import com.jiogame.filters.ApiAuthenticationFilter;
-import com.jiogame.services.AuthService;
-import com.jiogame.services.LeaderboardService;
+import com.jiogame.services.interfaces.AuthService;
+import com.jiogame.services.interfaces.LeaderboardService;
 import jakarta.servlet.http.Cookie;
 import java.time.Instant;
 import java.util.List;

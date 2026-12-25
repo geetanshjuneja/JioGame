@@ -2,7 +2,7 @@ package com.jiogame.controllers;
 
 import com.jiogame.dto.AnswerSubmission;
 import com.jiogame.filters.CurrentPlayerContext;
-import com.jiogame.services.GameService;
+import com.jiogame.services.interfaces.GameService;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;

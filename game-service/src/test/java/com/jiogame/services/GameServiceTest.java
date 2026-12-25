@@ -11,10 +11,12 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.jiogame.db.Attempt;
-import com.jiogame.db.QuestionType;
 import com.jiogame.db.Game;
 import com.jiogame.db.GameCatalogCache;
+import com.jiogame.db.QuestionType;
 import com.jiogame.dto.AnswerSubmission;
+import com.jiogame.services.interfaces.GameCompletionService;
+import com.jiogame.services.interfaces.GameService;
 import java.time.Instant;
 import java.util.List;
 import org.bson.Document;
@@ -349,6 +351,6 @@ class GameServiceTest {
     }
 
     private GameService service() {
-        return new GameService(mongo, completion, new GameCatalogCache(mongo));
+        return new GameServiceImpl(mongo, completion, new GameCatalogCache(mongo));
     }
 }

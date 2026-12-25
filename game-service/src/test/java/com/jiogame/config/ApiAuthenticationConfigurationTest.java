@@ -3,7 +3,7 @@ package com.jiogame.config;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
-import com.jiogame.services.AuthService;
+import com.jiogame.services.interfaces.AuthService;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
 

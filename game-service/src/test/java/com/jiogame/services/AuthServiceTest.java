@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 
 import com.jiogame.db.Player;
 import com.jiogame.db.PlayerSession;
+import com.jiogame.services.interfaces.AuthService;
 import java.time.Instant;
 import org.bson.Document;
 import org.junit.jupiter.api.Test;
@@ -42,7 +43,7 @@ class AuthServiceTest {
         when(mongo.insert(any(Player.class))).thenAnswer(call -> call.getArgument(0));
         Instant before = Instant.now();
 
-        var signedIn = new AuthService(mongo).register("  GamePlayer ", PASSWORD, null, false);
+        var signedIn = new AuthServiceImpl(mongo).register("  GamePlayer ", PASSWORD, null, false);
 
         var player = ArgumentCaptor.forClass(Player.class);
         var session = ArgumentCaptor.forClass(PlayerSession.class);
@@ -61,7 +62,7 @@ class AuthServiceTest {
 
     @Test
     void provisionsAnAdministratorWithAHashedPassword() {
-        new AuthService(mongo).provisionAdmin("  SiteAdmin ", PASSWORD);
+        new AuthServiceImpl(mongo).provisionAdmin("  SiteAdmin ", PASSWORD);
 
         var account = ArgumentCaptor.forClass(Player.class);
         verify(mongo).insert(account.capture());
@@ -75,13 +76,13 @@ class AuthServiceTest {
         when(mongo.findOne(any(Query.class), eq(Player.class))).thenReturn(PLAYER);
 
         assertThatIllegalStateException()
-                .isThrownBy(() -> new AuthService(mongo).provisionAdmin(PLAYER.username(), PASSWORD))
+                .isThrownBy(() -> new AuthServiceImpl(mongo).provisionAdmin(PLAYER.username(), PASSWORD))
                 .withMessageContaining("existing player");
     }
 
     @Test
     void rejectsInvalidUsernamesAndPasswordsBeforeWriting() {
-        var service = new AuthService(mongo);
+        var service = new AuthServiceImpl(mongo);
 
         assertStatus(HttpStatus.BAD_REQUEST, () -> service.register("?", PASSWORD, null, false));
         assertStatus(HttpStatus.BAD_REQUEST, () -> service.register("GamePlayer", "short", null, false));
@@ -91,7 +92,7 @@ class AuthServiceTest {
 
     @Test
     void rejectsRegistrationIfTheRequestAlreadyHasASignedInPlayer() {
-        var service = new AuthService(mongo);
+        var service = new AuthServiceImpl(mongo);
         assertStatus(HttpStatus.CONFLICT, () -> service.register("GamePlayer", PASSWORD, TOKEN, true));
         verifyNoInteractions(mongo);
     }
@@ -100,7 +101,7 @@ class AuthServiceTest {
     void mapsDuplicateAccountNamesToConflict() {
         when(mongo.insert(any(Player.class))).thenThrow(new DuplicateKeyException("existing username"));
 
-        assertStatus(HttpStatus.CONFLICT, () -> new AuthService(mongo).register("GamePlayer", PASSWORD, null, false));
+        assertStatus(HttpStatus.CONFLICT, () -> new AuthServiceImpl(mongo).register("GamePlayer", PASSWORD, null, false));
     }
 
     @Test
@@ -111,7 +112,7 @@ class AuthServiceTest {
                 eq(Player.class))).thenReturn(
                         new Player(guest.id(), "GamePlayer", guest.createdAt(), "gameplayer", PLAYER.passwordHash()));
 
-        var signedIn = new AuthService(mongo).register("GamePlayer", PASSWORD, TOKEN, false);
+        var signedIn = new AuthServiceImpl(mongo).register("GamePlayer", PASSWORD, TOKEN, false);
 
         var updateQuery = ArgumentCaptor.forClass(Query.class);
         verify(mongo).findAndModify(updateQuery.capture(), any(UpdateDefinition.class),
@@ -128,7 +129,7 @@ class AuthServiceTest {
     void loginLooksUpTheNormalizedNameAndRevokesThePriorToken() {
         when(mongo.findOne(any(Query.class), eq(Player.class))).thenReturn(PLAYER);
 
-        var result = new AuthService(mongo).login("GAMEPLAYER", PASSWORD, TOKEN);
+        var result = new AuthServiceImpl(mongo).login("GAMEPLAYER", PASSWORD, TOKEN);
 
         var lookup = ArgumentCaptor.forClass(Query.class);
         var removal = ArgumentCaptor.forClass(Query.class);
@@ -143,7 +144,7 @@ class AuthServiceTest {
     @Test
     void wrongPasswordAndUnknownUserReturnTheSameLoginError() {
         when(mongo.findOne(any(Query.class), eq(Player.class))).thenReturn(PLAYER, (Player) null);
-        var service = new AuthService(mongo);
+        var service = new AuthServiceImpl(mongo);
 
         assertThatExceptionOfType(ResponseStatusException.class)
                 .isThrownBy(() -> service.login("GamePlayer", "wrong-password", null))
@@ -158,7 +159,7 @@ class AuthServiceTest {
         when(mongo.findById(TOKEN, PlayerSession.class))
                 .thenReturn(new PlayerSession(TOKEN, PLAYER.id(), Instant.EPOCH));
 
-        assertThat(new AuthService(mongo).findSignedInPlayer(TOKEN)).isNull();
+        assertThat(new AuthServiceImpl(mongo).findSignedInPlayer(TOKEN)).isNull();
     }
 
     @Test
@@ -167,7 +168,7 @@ class AuthServiceTest {
                 .thenReturn(new PlayerSession(TOKEN, PLAYER.id(), Instant.now().plusSeconds(60)));
         when(mongo.findById(PLAYER.id(), Player.class)).thenReturn(PLAYER);
 
-        assertThat(new AuthService(mongo).findSignedInPlayer(TOKEN)).isEqualTo(PLAYER);
+        assertThat(new AuthServiceImpl(mongo).findSignedInPlayer(TOKEN)).isEqualTo(PLAYER);
     }
 
     private static void assertInvalidCredentials(ResponseStatusException error) {

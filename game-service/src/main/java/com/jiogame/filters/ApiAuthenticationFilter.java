@@ -2,7 +2,7 @@ package com.jiogame.filters;
 
 import com.jiogame.db.Player;
 import com.jiogame.dto.ApiError;
-import com.jiogame.services.AuthService;
+import com.jiogame.services.interfaces.AuthService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;

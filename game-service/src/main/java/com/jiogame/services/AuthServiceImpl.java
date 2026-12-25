@@ -2,7 +2,7 @@ package com.jiogame.services;
 
 import com.jiogame.db.Player;
 import com.jiogame.db.PlayerSession;
-import java.time.Duration;
+import com.jiogame.services.interfaces.AuthService;
 import java.time.Instant;
 import java.util.Locale;
 import java.util.UUID;
@@ -19,20 +19,18 @@ import org.springframework.web.server.ResponseStatusException;
 
 /** Manages player credentials, guest account upgrades, and expiring sessions. */
 @Service
-public class AuthService {
-    public static final String SESSION_COOKIE = "jiogame_session";
-    public static final Duration SESSION_DURATION = Duration.ofDays(30);
+class AuthServiceImpl implements AuthService {
     private static final int MIN_PASSWORD_LENGTH = 12;
     private static final int MAX_PASSWORD_LENGTH = 128;
     private final MongoTemplate mongo;
     private final Pbkdf2PasswordEncoder passwords = Pbkdf2PasswordEncoder.defaultsForSpringSecurity_v5_8();
     private final String dummyHash = passwords.encode(UUID.randomUUID().toString());
 
-    AuthService(MongoTemplate mongo) {
+    AuthServiceImpl(MongoTemplate mongo) {
         this.mongo = mongo;
     }
 
-    /** Returns the player for an unexpired session, or {@code null} if the token is invalid or expired. */
+    @Override
     public Player findSignedInPlayer(String token) {
         if (!validToken(token)) {
             return null;
@@ -44,7 +42,7 @@ public class AuthService {
         return mongo.findById(session.playerId(), Player.class);
     }
 
-    /** Resolves an unexpired cookie from the username-only flow for account upgrades. */
+    @Override
     public Player findLegacyPlayer(String token) {
         if (!validToken(token)) {
             return null;
@@ -53,7 +51,7 @@ public class AuthService {
                 .addCriteria(Criteria.where("createdAt").gt(Instant.now().minus(SESSION_DURATION))), Player.class);
     }
 
-    /** Registers a username or upgrades a guest in place so existing attempts keep their owner. */
+    @Override
     public SignedIn register(String username, String password, String priorToken, boolean alreadySignedIn) {
         String name = username == null ? "" : username.strip();
         if (!validUsername(name)) {
@@ -89,8 +87,8 @@ public class AuthService {
         return issueSession(player);
     }
 
-    /** Provisions the configured admin if its username is available. */
-    void provisionAdmin(String username, String password) {
+    @Override
+    public void provisionAdmin(String username, String password) {
         String name = username.strip();
         if (!validUsername(name) || !validPasswordLength(password)) {
             throw new IllegalStateException("Set a valid JIOGAME_ADMIN_USERNAME and a 12–128 character JIOGAME_ADMIN_PASSWORD.");
@@ -113,7 +111,7 @@ public class AuthService {
         }
     }
 
-    /** Verifies credentials and replaces the session associated with the incoming cookie. */
+    @Override
     public SignedIn login(String username, String password, String priorToken) {
         String name = username == null ? "" : username.strip();
         if (!validUsername(name) || !validPasswordLength(password)) {
@@ -130,7 +128,7 @@ public class AuthService {
         return issueSession(player);
     }
 
-    /** Removes the session for a valid token. Repeated calls are safe. */
+    @Override
     public void revoke(String token) {
         if (validToken(token)) {
             mongo.remove(Query.query(Criteria.where("_id").is(token)), PlayerSession.class);
@@ -166,6 +164,4 @@ public class AuthService {
     private ResponseStatusException invalidCredentials() {
         return new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Incorrect username or password.");
     }
-
-    public record SignedIn(String username, String token, boolean admin) {}
 }

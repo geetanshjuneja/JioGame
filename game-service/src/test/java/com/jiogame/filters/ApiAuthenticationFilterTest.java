@@ -8,7 +8,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.jiogame.db.Player;
-import com.jiogame.services.AuthService;
+import com.jiogame.services.interfaces.AuthService;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.Cookie;
 import java.time.Instant;

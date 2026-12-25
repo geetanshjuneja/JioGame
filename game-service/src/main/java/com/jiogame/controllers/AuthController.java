@@ -2,7 +2,7 @@ package com.jiogame.controllers;
 
 import com.jiogame.db.Player;
 import com.jiogame.filters.CurrentPlayerContext;
-import com.jiogame.services.AuthService;
+import com.jiogame.services.interfaces.AuthService;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Duration;
 import org.springframework.http.CacheControl;

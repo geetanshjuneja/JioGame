@@ -1,5 +1,6 @@
 package com.jiogame.services;
 
+import com.jiogame.services.interfaces.AuthService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;

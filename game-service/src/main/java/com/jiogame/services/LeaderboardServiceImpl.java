@@ -3,9 +3,9 @@ package com.jiogame.services;
 import com.jiogame.db.Attempt;
 import com.jiogame.db.LeaderboardEntry;
 import com.jiogame.db.Player;
-import com.jiogame.infra.redis.LeaderboardRedis;
 import com.jiogame.infra.redis.LeaderboardRedis.RankedPlayer;
-import java.time.Instant;
+import com.jiogame.infra.redis.LeaderboardRedis;
+import com.jiogame.services.interfaces.LeaderboardService;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -30,14 +30,14 @@ import org.springframework.web.server.ResponseStatusException;
 
 /** Backfills historical scores and reads the top 100 from Redis. */
 @Service
-public class LeaderboardService implements ApplicationRunner {
-    private static final Logger LOG = LoggerFactory.getLogger(LeaderboardService.class);
+class LeaderboardServiceImpl implements LeaderboardService, ApplicationRunner {
+    private static final Logger LOG = LoggerFactory.getLogger(LeaderboardServiceImpl.class);
     private static final int TOP_LIMIT = 100;
     private final MongoTemplate mongo;
     private final StringRedisTemplate redis;
     private final LeaderboardEventPublisher events;
 
-    LeaderboardService(MongoTemplate mongo, StringRedisTemplate redis, LeaderboardEventPublisher events) {
+    LeaderboardServiceImpl(MongoTemplate mongo, StringRedisTemplate redis, LeaderboardEventPublisher events) {
         this.mongo = mongo;
         this.redis = redis;
         this.events = events;
@@ -61,11 +61,12 @@ public class LeaderboardService implements ApplicationRunner {
         }
     }
 
+    @Override
     public List<LeaderboardRow> top100() {
         return page(0, TOP_LIMIT).items();
     }
 
-    /** Reads the requested rank range and counts pages across the full sorted set. */
+    @Override
     public LeaderboardPage page(long page, int size) {
         if (page < 0 || size < 1 || size > TOP_LIMIT) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Use page >= 0 and a size between 1 and 100.");
@@ -134,8 +135,4 @@ public class LeaderboardService implements ApplicationRunner {
     private ResponseStatusException unavailable() {
         return new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "The leaderboard is temporarily unavailable.");
     }
-
-    public record LeaderboardPage(List<LeaderboardRow> items, long page, int size, boolean hasNext, long totalPages) {}
-
-    public record LeaderboardRow(long rank, String username, long score, int gamesCompleted, Instant lastCompletedAt) {}
 }

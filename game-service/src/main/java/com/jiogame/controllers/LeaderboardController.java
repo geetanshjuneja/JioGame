@@ -1,6 +1,6 @@
 package com.jiogame.controllers;
 
-import com.jiogame.services.LeaderboardService;
+import com.jiogame.services.interfaces.LeaderboardService;
 import java.util.List;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;

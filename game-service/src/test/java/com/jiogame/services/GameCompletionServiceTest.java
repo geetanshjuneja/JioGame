@@ -63,7 +63,7 @@ class GameCompletionServiceTest {
         var earlier = new Attempt("older", "player", "older-game", null, List.of(), 5, 20, DATE.minusSeconds(10), DATE);
         when(transaction.find(any(Query.class), eq(Attempt.class))).thenReturn(List.of(earlier, FINISHED));
 
-        assertThat(new GameCompletionService(client, mongo, publisher).complete(expected, changes))
+        assertThat(new GameCompletionServiceImpl(client, mongo, publisher).complete(expected, changes))
                 .isEqualTo(FINISHED);
 
         var ranking = ArgumentCaptor.forClass(LeaderboardEntry.class);
@@ -81,7 +81,7 @@ class GameCompletionServiceTest {
 
     @Test
     void doesNotEnqueueAnEventWhenAnotherSubmissionAlreadyFinishedTheAttempt() {
-        assertThat(new GameCompletionService(client, mongo, publisher).complete(expected, changes)).isNull();
+        assertThat(new GameCompletionServiceImpl(client, mongo, publisher).complete(expected, changes)).isNull();
 
         verify(transaction, never()).save(any(LeaderboardEntry.class));
         verify(transaction, never()).insert(any(LeaderboardPublishEvent.class));

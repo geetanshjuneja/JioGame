@@ -12,7 +12,7 @@ import com.jiogame.db.Attempt;
 import com.jiogame.db.Game;
 import com.jiogame.db.GameCatalogCache;
 import com.jiogame.db.QuestionType;
-import com.jiogame.services.AdminGameService.GameDraft;
+import com.jiogame.services.interfaces.AdminGameService.GameDraft;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -41,7 +41,7 @@ class AdminGameServiceTest {
                 QuestionType.EQUALITY_MATCH, null, " 4.0 ");
         when(mongo.insert(any(Game.class))).thenAnswer(call -> call.getArgument(0));
 
-        Game stored = new AdminGameService(mongo, catalogCache).create(new GameDraft(" New ", " Practice ", List.of(numeric), null));
+        Game stored = new AdminGameServiceImpl(mongo, catalogCache).create(new GameDraft(" New ", " Practice ", List.of(numeric), null));
 
         var ordered = inOrder(mongo, catalogCache);
         ordered.verify(mongo).insert(any(Game.class));
@@ -58,7 +58,7 @@ class AdminGameServiceTest {
     @Test
     void rejectsAnInvalidAnswerKeyBeforeWriting() {
         var bad = new Game.Question("bad", "Pick C", List.of("A", "B"), 2);
-        var service = new AdminGameService(mongo, catalogCache);
+        var service = new AdminGameServiceImpl(mongo, catalogCache);
         assertThatExceptionOfType(ResponseStatusException.class)
                 .isThrownBy(() -> service.create(new GameDraft("New", "Practice", List.of(bad), null)))
                 .satisfies(error -> assertThat(error.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
@@ -72,7 +72,7 @@ class AdminGameServiceTest {
         when(mongo.findAndModify(any(Query.class), any(UpdateDefinition.class), any(FindAndModifyOptions.class),
                 eq(Game.class))).thenReturn(saved);
 
-        assertThat(new AdminGameService(mongo, catalogCache).update("game", EDIT)).isEqualTo(saved);
+        assertThat(new AdminGameServiceImpl(mongo, catalogCache).update("game", EDIT)).isEqualTo(saved);
 
         var snapshots = ArgumentCaptor.forClass(Query.class);
         var snapshotUpdate = ArgumentCaptor.forClass(UpdateDefinition.class);
@@ -92,7 +92,7 @@ class AdminGameServiceTest {
     void rejectsAnEditBasedOnAnOlderRevision() {
         when(mongo.findById("game", Game.class)).thenReturn(new Game("game", "Edited", "Practice", List.of(FIRST), 1L));
         assertThatExceptionOfType(ResponseStatusException.class)
-                .isThrownBy(() -> new AdminGameService(mongo, catalogCache).update("game", EDIT))
+                .isThrownBy(() -> new AdminGameServiceImpl(mongo, catalogCache).update("game", EDIT))
                 .satisfies(error -> assertThat(error.getStatusCode()).isEqualTo(HttpStatus.CONFLICT));
         verifyNoInteractions(catalogCache);
     }

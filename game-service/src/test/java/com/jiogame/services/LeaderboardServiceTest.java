@@ -13,6 +13,7 @@ import static org.mockito.Mockito.when;
 import com.jiogame.db.LeaderboardPublishEvent.Ranking;
 import com.jiogame.db.Player;
 import com.jiogame.infra.redis.LeaderboardRedis;
+import com.jiogame.services.interfaces.LeaderboardService;
 import java.time.Instant;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -42,11 +43,11 @@ class LeaderboardServiceTest {
     @Mock ZSetOperations<String, String> sortedSet;
     @Mock LeaderboardEventPublisher events;
 
-    private LeaderboardService leaderboard;
+    private LeaderboardServiceImpl leaderboard;
 
     @BeforeEach
     void setUp() {
-        leaderboard = new LeaderboardService(mongo, redis, events);
+        leaderboard = new LeaderboardServiceImpl(mongo, redis, events);
     }
 
     @Test

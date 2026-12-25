@@ -2,9 +2,9 @@ package com.jiogame.controllers;
 
 import com.jiogame.db.Game;
 import com.jiogame.filters.CurrentPlayerContext;
-import com.jiogame.services.AdminGameService;
-import com.jiogame.services.AdminGameService.GameDraft;
-import com.jiogame.services.AdminGameService.GameSummary;
+import com.jiogame.services.interfaces.AdminGameService;
+import com.jiogame.services.interfaces.AdminGameService.GameDraft;
+import com.jiogame.services.interfaces.AdminGameService.GameSummary;
 import java.net.URI;
 import java.util.List;
 import org.springframework.http.CacheControl;

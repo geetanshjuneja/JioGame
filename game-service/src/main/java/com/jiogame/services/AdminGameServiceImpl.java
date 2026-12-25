@@ -4,6 +4,7 @@ import com.jiogame.db.Attempt;
 import com.jiogame.db.Game;
 import com.jiogame.db.GameCatalogCache;
 import com.jiogame.db.QuestionType;
+import com.jiogame.services.interfaces.AdminGameService;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
@@ -21,21 +22,23 @@ import org.springframework.web.server.ResponseStatusException;
 
 /** Creates and updates game definitions for the admin editor. */
 @Service
-public class AdminGameService {
+class AdminGameServiceImpl implements AdminGameService {
     private final MongoTemplate mongo;
     private final GameCatalogCache catalogCache;
 
-    AdminGameService(MongoTemplate mongo, GameCatalogCache catalogCache) {
+    AdminGameServiceImpl(MongoTemplate mongo, GameCatalogCache catalogCache) {
         this.mongo = mongo;
         this.catalogCache = catalogCache;
     }
 
+    @Override
     public List<GameSummary> list() {
         var query = new Query().with(Sort.by("title", "_id"));
         query.fields().include("title");
         return mongo.find(query, Game.class).stream().map(game -> new GameSummary(game.id(), game.title())).toList();
     }
 
+    @Override
     public Game get(String id) {
         Game game = mongo.findById(id, Game.class);
         if (game == null) {
@@ -44,13 +47,14 @@ public class AdminGameService {
         return game;
     }
 
+    @Override
     public Game create(GameDraft draft) {
         Game saved = mongo.insert(definition(UUID.randomUUID().toString(), draft, 1L));
         catalogCache.invalidate();
         return saved;
     }
 
-    /** Saves a revision once the previous definition is pinned to legacy attempts. */
+    @Override
     public Game update(String id, GameDraft draft) {
         Game current = get(id);
         if (!Objects.equals(current.revision(), draft.revision())) {
@@ -155,8 +159,4 @@ public class AdminGameService {
     private ResponseStatusException staleEdit() {
         return new ResponseStatusException(HttpStatus.CONFLICT, "This game has changed. Reopen it and try again.");
     }
-
-    public record GameDraft(String title, String description, List<Game.Question> questions, Long revision) {}
-
-    public record GameSummary(String id, String title) {}
 }
