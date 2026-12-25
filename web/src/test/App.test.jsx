@@ -270,4 +270,27 @@ describe('App', () => {
     expect(fetch).toHaveBeenCalledWith('/api/leaderboard?page=1', expect.anything());
   });
 
+  it('shows the admin editor only for administrator sessions', async () => {
+    window.history.replaceState(null, '', '/#/admin');
+    const fetch = mockApi({ 'GET /api/session': { body: player } });
+    render(<App />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Administrator access is required.');
+    expect(screen.queryByRole('link', { name: 'Admin' })).not.toBeInTheDocument();
+    expect(fetch).not.toHaveBeenCalledWith('/api/admin/games', expect.anything());
+  });
+
+  it('opens the game editor from an administrator session', async () => {
+    window.history.replaceState(null, '', '/#/admin');
+    mockApi({
+      'GET /api/session': { body: { ...player, admin: true } },
+      'GET /api/admin/games': { body: [{ id: game.id, title: game.title }] },
+    });
+    render(<App />);
+
+    expect(await screen.findByRole('heading', { name: 'Manage games' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Admin' })).toHaveAttribute('aria-current', 'page');
+    expect(await screen.findByRole('button', { name: game.title })).toBeVisible();
+  });
+
 });

@@ -35,7 +35,7 @@ class ApiAuthenticationFilterTest {
         filter.doFilter(request, new MockHttpServletResponse(),
                 (incoming, outgoing) -> observed.set(CurrentPlayerContext.current()));
 
-        assertThat(observed.get()).isEqualTo(new CurrentPlayerContext.CurrentPlayer("player", "GamePlayer"));
+        assertThat(observed.get()).isEqualTo(new CurrentPlayerContext.CurrentPlayer("player", "GamePlayer", false));
         assertThat(CurrentPlayerContext.current()).isNull();
         verify(auth).findSignedInPlayer("session");
     }

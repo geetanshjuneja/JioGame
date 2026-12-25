@@ -243,3 +243,29 @@ p { line-height: 1.55; }
   .header-navigation { gap: 8px; padding-block: 9px; }
   .ranking-panel table { font-size: .87rem; }
 }
+
+.admin-layout { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(0, 3fr); gap: 20px; align-items: start; }
+.admin-panel { min-width: 0; padding: clamp(16px, 3vw, 27px); background: var(--panel); border: 1px solid var(--line); border-radius: 18px; }
+.admin-library { display: grid; gap: 12px; }
+.admin-library ul { display: grid; gap: 5px; list-style: none; margin: 0; padding: 0; }
+.admin-library li button { width: 100%; text-align: left; background: transparent; color: inherit; border: 1px solid transparent; border-radius: 8px; padding: 8px; }
+.admin-library li button:hover, .admin-library li button[aria-pressed="true"] { border-color: var(--line); background: #30283f; }
+.admin-editor h2, .admin-fields h3 { margin: 0 0 12px; }
+.admin-fields, .admin-options { display: grid; gap: 13px; border: 0; margin: 0; padding: 0; min-width: 0; }
+.admin-fields > label { display: grid; gap: 6px; font-weight: 650; }
+.admin-fields input:not([type="checkbox"], [type="radio"]), .admin-fields textarea, .admin-fields select {
+  width: 100%; min-width: 0; padding: 10px; color: inherit; background: #15131d; border: 1px solid #595467; border-radius: 8px; font: inherit;
+}
+.admin-fields textarea { resize: vertical; }
+.admin-question { min-width: 0; border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin: 0; }
+.admin-question > legend { padding: 0 6px; font-weight: 750; }
+.admin-options legend { color: var(--muted); padding: 0; margin-bottom: 9px; }
+.admin-option, .admin-check, .admin-actions { display: flex; align-items: center; gap: 10px; }
+.admin-check { white-space: nowrap; }
+.admin-check input { accent-color: var(--accent); }
+.admin-panel .text-button { justify-self: start; }
+.admin-actions { justify-content: space-between; flex-wrap: wrap; }
+@media (max-width: 720px) {
+  .admin-layout { grid-template-columns: 1fr; }
+  .admin-library ul { grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); }
+}

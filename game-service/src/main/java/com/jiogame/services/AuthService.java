@@ -89,6 +89,30 @@ public class AuthService {
         return issueSession(player);
     }
 
+    /** Provisions the configured admin if its username is available. */
+    void provisionAdmin(String username, String password) {
+        String name = username.strip();
+        if (!validUsername(name) || !validPasswordLength(password)) {
+            throw new IllegalStateException("Set a valid JIOGAME_ADMIN_USERNAME and a 12–128 character JIOGAME_ADMIN_PASSWORD.");
+        }
+
+        String key = name.toLowerCase(Locale.ROOT);
+        Query account = Query.query(Criteria.where("usernameKey").is(key));
+        Player player = mongo.findOne(account, Player.class);
+        if (player == null) {
+            try {
+                mongo.insert(new Player(UUID.randomUUID().toString(), name, Instant.now(), key,
+                        passwords.encode(password), true));
+                return;
+            } catch (DuplicateKeyException concurrentRegistration) {
+                player = mongo.findOne(account, Player.class);
+            }
+        }
+        if (player == null || !player.isAdmin()) {
+            throw new IllegalStateException("JIOGAME_ADMIN_USERNAME belongs to an existing player. Choose a different username.");
+        }
+    }
+
     /** Verifies credentials and replaces the session associated with the incoming cookie. */
     public SignedIn login(String username, String password, String priorToken) {
         String name = username == null ? "" : username.strip();
@@ -116,7 +140,7 @@ public class AuthService {
     private SignedIn issueSession(Player player) {
         String token = UUID.randomUUID().toString();
         mongo.insert(new PlayerSession(token, player.id(), Instant.now().plus(SESSION_DURATION)));
-        return new SignedIn(player.username(), token);
+        return new SignedIn(player.username(), token, player.isAdmin());
     }
 
     private Query legacyPlayer(String token) {
@@ -143,5 +167,5 @@ public class AuthService {
         return new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Incorrect username or password.");
     }
 
-    public record SignedIn(String username, String token) {}
+    public record SignedIn(String username, String token, boolean admin) {}
 }

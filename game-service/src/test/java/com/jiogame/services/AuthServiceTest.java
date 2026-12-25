@@ -2,6 +2,7 @@ package com.jiogame.services;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
+import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
@@ -47,6 +48,7 @@ class AuthServiceTest {
         var session = ArgumentCaptor.forClass(PlayerSession.class);
         verify(mongo).insert(player.capture());
         verify(mongo).insert(session.capture());
+        assertThat(signedIn.admin()).isFalse();
         assertThat(player.getValue().usernameKey()).isEqualTo("gameplayer");
         assertThat(player.getValue().passwordHash()).isNotEqualTo(PASSWORD);
         assertThat(ENCODER.matches(PASSWORD, player.getValue().passwordHash())).isTrue();
@@ -55,6 +57,26 @@ class AuthServiceTest {
         assertThat(session.getValue().playerId()).isEqualTo(player.getValue().id());
         assertThat(session.getValue().expiresAt()).isBetween(
                 before.plus(AuthService.SESSION_DURATION), Instant.now().plus(AuthService.SESSION_DURATION));
+    }
+
+    @Test
+    void provisionsAnAdministratorWithAHashedPassword() {
+        new AuthService(mongo).provisionAdmin("  SiteAdmin ", PASSWORD);
+
+        var account = ArgumentCaptor.forClass(Player.class);
+        verify(mongo).insert(account.capture());
+        assertThat(account.getValue().isAdmin()).isTrue();
+        assertThat(account.getValue().usernameKey()).isEqualTo("siteadmin");
+        assertThat(ENCODER.matches(PASSWORD, account.getValue().passwordHash())).isTrue();
+    }
+
+    @Test
+    void refusesToElevateAnExistingPlayerThroughBootstrap() {
+        when(mongo.findOne(any(Query.class), eq(Player.class))).thenReturn(PLAYER);
+
+        assertThatIllegalStateException()
+                .isThrownBy(() -> new AuthService(mongo).provisionAdmin(PLAYER.username(), PASSWORD))
+                .withMessageContaining("existing player");
     }
 
     @Test

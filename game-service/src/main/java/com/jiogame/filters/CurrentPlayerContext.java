@@ -10,8 +10,8 @@ public final class CurrentPlayerContext {
 
     private CurrentPlayerContext() {}
 
-    static void set(String id, String username) {
-        CURRENT.set(new CurrentPlayer(id, username));
+    static void set(String id, String username, boolean admin) {
+        CURRENT.set(new CurrentPlayer(id, username, admin));
     }
 
     /** Returns the current identity, or {@code null} for an anonymous request. */
@@ -28,9 +28,17 @@ public final class CurrentPlayerContext {
         return player.id();
     }
 
+    /** Requires an authenticated administrator before accessing game definitions and answer keys. */
+    public static void requireAdmin() {
+        requirePlayerId();
+        if (!current().admin()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Administrator access is required.");
+        }
+    }
+
     static void clear() {
         CURRENT.remove();
     }
 
-    public record CurrentPlayer(String id, String username) {}
+    public record CurrentPlayer(String id, String username, boolean admin) {}
 }

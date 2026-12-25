@@ -78,7 +78,7 @@ class AuthControllerTest {
     @Test
     void registerSetsAPersistentSessionCookieAndPassesAlongTheLegacyCookie() throws Exception {
         when(auth.register("GamePlayer", "a-test-password", "legacy", false))
-                .thenReturn(new AuthService.SignedIn("GamePlayer", "new-session"));
+                .thenReturn(new AuthService.SignedIn("GamePlayer", "new-session", false));
 
         mvc.perform(post("/api/register").contentType(MediaType.APPLICATION_JSON).content(CREDENTIALS)
                         .cookie(cookie("legacy")))
@@ -94,12 +94,13 @@ class AuthControllerTest {
     @Test
     void loginOverHttpsMarksTheSessionCookieSecure() throws Exception {
         when(auth.login("GamePlayer", "a-test-password", null))
-                .thenReturn(new AuthService.SignedIn("GamePlayer", "new-session"));
+                .thenReturn(new AuthService.SignedIn("GamePlayer", "new-session", true));
 
         mvc.perform(post("/api/login").secure(true).contentType(MediaType.APPLICATION_JSON).content(CREDENTIALS))
                 .andExpect(status().isOk())
                 .andExpect(header().string(HttpHeaders.SET_COOKIE, containsString("Secure")))
-                .andExpect(jsonPath("$.username").value("GamePlayer"));
+                .andExpect(jsonPath("$.username").value("GamePlayer"))
+                .andExpect(jsonPath("$.admin").value(true));
     }
 
     @Test

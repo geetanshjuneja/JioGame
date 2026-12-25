@@ -59,8 +59,8 @@ class GameServiceTest {
         assertThat(result.size()).isEqualTo(2);
         assertThat(result.hasNext()).isTrue();
         assertThat(result.items()).containsExactly(
-                new GameService.GameView(GAME.id(), GAME.title(), GAME.description(), 2, 20, 1, true, "attempt"),
-                new GameService.GameView(second.id(), second.title(), second.description(), 2, 20, 0, false, null));
+                new GameService.GameView(GAME.id(), GAME.title(), GAME.description(), 2, 20, 1, true, "attempt", null),
+                new GameService.GameView(second.id(), second.title(), second.description(), 2, 20, 0, false, null, null));
 
         var gamesQuery = ArgumentCaptor.forClass(Query.class);
         verify(mongo).find(gamesQuery.capture(), eq(Game.class));
@@ -152,6 +152,7 @@ class GameServiceTest {
         when(mongo.insert(any(Attempt.class))).thenAnswer(call -> {
             Attempt attempt = call.getArgument(0);
             assertThat(attempt.id()).isNull();
+            assertThat(attempt.gameSnapshot()).isEqualTo(GAME);
             return new Attempt(new org.bson.types.ObjectId().toHexString(), attempt.playerId(), attempt.gameId(),
                     attempt.activeKey(), attempt.answers(), attempt.nextIndex(), attempt.totalScore(),
                     attempt.completedAt(), attempt.startedAt());
@@ -168,6 +169,19 @@ class GameServiceTest {
         verify(mongo, never()).findOne(any(Query.class), eq(Attempt.class));
         verify(mongo, never()).findAndModify(any(Query.class), any(UpdateDefinition.class),
                 any(FindAndModifyOptions.class), eq(Attempt.class));
+    }
+
+    @Test
+    void readsExistingAttemptsFromTheirPinnedDefinition() {
+        var attempt = new Attempt("attempt", "player", GAME.id(), null,
+                List.of(), 0, 0, null, Instant.EPOCH, GAME);
+        when(mongo.findOne(any(Query.class), eq(Attempt.class))).thenReturn(attempt);
+
+        var view = new GameService(mongo, completion).getAttempt("player", "attempt");
+
+        assertThat(view.nextQuestion().id()).isEqualTo("first");
+        assertThat(view.questionCount()).isEqualTo(2);
+        verify(mongo, never()).findById(GAME.id(), Game.class);
     }
 
     @Test

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import AdminGames from './AdminGames.jsx';
 import AuthPage from './AuthPage.jsx';
 import Leaderboard from './Leaderboard.jsx';
 import Pagination from './Pagination.jsx';
@@ -51,6 +52,7 @@ export function App() {
   const [route, setRoute] = useState(currentRoute);
   const [path, search] = route.split('?');
   const showLeaderboard = path === '#/leaderboard';
+  const showAdmin = path === '#/admin';
   const attemptId = /^#\/play\/([a-f0-9-]+)$/.exec(path)?.[1] ?? null;
   const requestedPage = Number(new URLSearchParams(search).get('page'));
   const page = Number.isInteger(requestedPage) && requestedPage >= 0 && requestedPage <= 2147483647
@@ -92,7 +94,7 @@ export function App() {
   }, [reload]);
 
   useEffect(() => {
-    if (!session?.registered) return;
+    if (!session?.registered || showAdmin) return;
     let cancelled = false;
     setLoading(true);
     setError('');
@@ -115,7 +117,7 @@ export function App() {
       if (!cancelled) setLoading(false);
     });
     return () => { cancelled = true; };
-  }, [session, attemptId, page, reload, rankingReload, showLeaderboard]);
+  }, [session, attemptId, page, reload, rankingReload, showLeaderboard, showAdmin]);
 
   async function perform(action, requiresSession = true) {
     setBusy(true);
@@ -136,7 +138,7 @@ export function App() {
       setGamePage(null);
       setRankingPage(null);
       setAttempt(null);
-      window.location.hash = catalogUrl(0);
+      window.location.hash = player.admin ? '#/admin' : catalogUrl(0);
       setSession(player);
     }, false);
   }
@@ -199,8 +201,9 @@ export function App() {
           </a>
           {session?.registered && (
             <nav aria-label="Main navigation">
-              <a href="#/games" aria-current={!showLeaderboard && !attemptId ? 'page' : undefined}>Games</a>
+              <a href="#/games" aria-current={!showLeaderboard && !showAdmin && !attemptId ? 'page' : undefined}>Games</a>
               <a href="#/leaderboard" aria-current={showLeaderboard ? 'page' : undefined}>Leaderboard</a>
+              {session.admin && <a href="#/admin" aria-current={showAdmin ? 'page' : undefined}>Admin</a>}
             </nav>
           )}
         </div>
@@ -215,7 +218,7 @@ export function App() {
         {error && (
           <div className="message" role="alert">
             {error}
-            {(session === undefined || (!showLeaderboard
+            {(session === undefined || (!showLeaderboard && !showAdmin
               && (attemptId ? attempt?.id !== attemptId : session?.registered && !currentGamePage))) && (
               <button className="text-button" onClick={() => setReload((value) => value + 1)}>Retry</button>
             )}
@@ -232,7 +235,10 @@ export function App() {
             onRefresh={() => setRankingReload((value) => value + 1)}
             onPageChange={(next) => { window.location.hash = '#/leaderboard' + pageQuery(next); }} />
         )}
-        {session?.registered && !attemptId && !showLeaderboard && (
+        {session?.registered && showAdmin && (session.admin
+          ? <AdminGames request={api} onSessionExpired={setSession} />
+          : <p className="message" role="alert">Administrator access is required.</p>)}
+        {session?.registered && !attemptId && !showLeaderboard && !showAdmin && (
           <Catalog games={currentGamePage?.items ?? []} page={page} hasNext={currentGamePage?.hasNext}
             loading={loading || (!currentGamePage && !error)} unavailable={Boolean(error && !currentGamePage)}
             busy={busy} onStart={start} onResume={openAttempt} onPageChange={(next) => { window.location.hash = catalogUrl(next); }} />
@@ -288,7 +294,7 @@ export function Catalog({ games, page = 0, hasNext, loading, unavailable, busy, 
               <h2>{game.title}</h2>
               <p>{game.description}</p>
               {game.ongoingAttemptId && (
-                <p className="progress-note">{game.answeredCount} of {game.questionCount} answered</p>
+                <p className="progress-note">{game.answeredCount} of {game.ongoingQuestionCount ?? game.questionCount} answered</p>
               )}
               <div className="game-actions">
                 {game.ongoingAttemptId && (

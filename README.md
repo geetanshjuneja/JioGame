@@ -46,6 +46,21 @@ The migration recreates the partial unique index as `one_active_attempt_per_play
 
 Each built-in game has a JSON file in `game-service/src/main/resources/games`. The game service reads these files at startup and inserts any game ID missing from MongoDB. Add a new file with a unique ID to add a game. Existing game definitions and saved attempts are preserved. Keep answer keys in these server-side files.
 
+## Game administration
+
+Set `JIOGAME_ADMIN_USERNAME` and `JIOGAME_ADMIN_PASSWORD` in the game service environment for the first startup. Use a unique username and a password of 12–128 characters. The service creates the admin account in MongoDB if that username is available. Once the account exists, the bootstrap settings can be removed. Sign in through the regular login form and open **Admin** to create games and edit their questions, answer formats, options, and answer keys.
+
+The admin API uses the same session cookie as the game API.
+
+| Request | Purpose |
+| --- | --- |
+| `GET /api/admin/games` | List game IDs and titles |
+| `GET /api/admin/games/{id}` | Load a game definition and its answer keys |
+| `POST /api/admin/games` | Create a game from `title`, `description`, and ordered `questions` |
+| `PUT /api/admin/games/{id}` | Update the game and its ordered questions. Include the loaded `revision`, including `null` for an unedited built-in game. |
+
+New games appear in the catalog as soon as they are saved. New attempts use the latest saved game definition, and existing attempts keep the questions they started with. The admin API rejects a save based on an older revision with HTTP 409.
+
 ## Quick Trivia
 
 - Register with a username and a password of 12–128 characters, or log in with an existing account. Usernames are case-insensitive for sign-in and retain their original casing on screen.

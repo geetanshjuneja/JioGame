@@ -31,7 +31,7 @@ public final class ApiAuthenticationFilter extends OncePerRequestFilter {
             var cookie = WebUtils.getCookie(request, AuthService.SESSION_COOKIE);
             Player player = cookie == null ? null : auth.findSignedInPlayer(cookie.getValue());
             if (player != null) {
-                CurrentPlayerContext.set(player.id(), player.username());
+                CurrentPlayerContext.set(player.id(), player.username(), player.isAdmin());
             } else if (!allowsAnonymous(request)) {
                 response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
                 response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");

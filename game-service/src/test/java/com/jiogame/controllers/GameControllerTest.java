@@ -53,7 +53,7 @@ class GameControllerTest {
     void catalogUsesPlayerFromTheSession() throws Exception {
         when(auth.findSignedInPlayer("session")).thenReturn(PLAYER);
         when(games.catalog("owner", 0, 4)).thenReturn(new GameService.GamePage(
-                List.of(new GameService.GameView("quick-trivia", "Quick Trivia", "Practice", 2, 20, 1, true, "attempt")),
+                List.of(new GameService.GameView("quick-trivia", "Quick Trivia", "Practice", 2, 20, 1, true, "attempt", null)),
                 0, 4, false));
 
         mvc.perform(get("/api/games").cookie(COOKIE))

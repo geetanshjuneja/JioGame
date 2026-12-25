@@ -54,7 +54,8 @@ public class GameService {
             Attempt active = unfinished.get(game.id());
             return new GameView(game.id(), game.title(), game.description(), game.questions().size(),
                     game.maxScore(), active == null ? 0 : active.nextIndex(), active != null,
-                    active == null ? null : active.id());
+                    active == null ? null : active.id(),
+                    active == null || active.gameSnapshot() == null ? null : active.gameSnapshot().questions().size());
         }).toList();
         return new GamePage(items, page, size, hasNext);
     }
@@ -74,7 +75,7 @@ public class GameService {
         Game game = getGame(gameId);
         if (startNew) {
             var attempt = new Attempt(null, playerId, gameId, null,
-                    List.of(), 0, 0, null, Instant.now());
+                    List.of(), 0, 0, null, Instant.now(), game);
             return view(game, mongo.insert(attempt));
         }
 
@@ -89,6 +90,7 @@ public class GameService {
         var freshAttempt = new Update()
                 .setOnInsert("playerId", playerId)
                 .setOnInsert("gameId", gameId)
+                .setOnInsert("gameSnapshot", game)
                 .setOnInsert("answers", List.of())
                 .setOnInsert("nextIndex", 0)
                 .setOnInsert("totalScore", 0)
@@ -113,7 +115,7 @@ public class GameService {
     /** Loads a playthrough owned by the given player. */
     public AttemptView getAttempt(String playerId, String attemptId) {
         Attempt attempt = ownedAttempt(playerId, attemptId);
-        return view(getGame(attempt.gameId()), attempt);
+        return view(gameFor(attempt), attempt);
     }
 
     /**
@@ -123,7 +125,7 @@ public class GameService {
     public AttemptView answer(String playerId, String attemptId, AnswerSubmission submission) {
         validateSubmission(submission);
         Attempt attempt = ownedAttempt(playerId, attemptId);
-        Game game = getGame(attempt.gameId());
+        Game game = gameFor(attempt);
         Attempt.Answer previous = findSavedAnswer(attempt, submission.questionId());
         if (previous != null) {
             Game.Question question = game.questions().stream()
@@ -201,6 +203,21 @@ public class GameService {
         return Criteria.where("_id").is(attemptId).and("playerId").is(playerId);
     }
 
+    private Game gameFor(Attempt attempt) {
+        if (attempt.gameSnapshot() != null) {
+            return attempt.gameSnapshot();
+        }
+        Game current = getGame(attempt.gameId());
+        if (current.revision() != null) {
+            // An edit may have pinned this legacy attempt after this request first read it.
+            Game pinned = ownedAttempt(attempt.playerId(), attempt.id()).gameSnapshot();
+            if (pinned != null) {
+                return pinned;
+            }
+        }
+        return current;
+    }
+
     private Game getGame(String gameId) {
         Game game = mongo.findById(gameId, Game.class);
         if (game == null) {
@@ -210,6 +227,9 @@ public class GameService {
     }
 
     private AttemptView view(Game game, Attempt attempt) {
+        if (attempt.gameSnapshot() != null) {
+            game = attempt.gameSnapshot();
+        }
         QuestionView next = null;
         if (attempt.completedAt() == null) {
             Game.Question question = game.questions().get(attempt.nextIndex());
@@ -222,7 +242,7 @@ public class GameService {
     public record GamePage(List<GameView> items, int page, int size, boolean hasNext) {}
 
     public record GameView(String id, String title, String description, int questionCount, int maxScore,
-                    int answeredCount, boolean inProgress, String ongoingAttemptId) {}
+                    int answeredCount, boolean inProgress, String ongoingAttemptId, Integer ongoingQuestionCount) {}
 
     /** Public question data with the prompt and answer choices. */
     public record QuestionView(String id, String prompt, List<String> options, QuestionType type) {}

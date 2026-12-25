@@ -12,5 +12,13 @@ public record Player(
         @Indexed(name = "unique_account_username", unique = true,
                 partialFilter = "{ 'usernameKey': { '$type': 'string' } }")
         String usernameKey,
-        String passwordHash
-) {}
+        String passwordHash, Boolean admin
+) {
+    public Player(String id, String username, Instant createdAt, String usernameKey, String passwordHash) {
+        this(id, username, createdAt, usernameKey, passwordHash, false);
+    }
+
+    public boolean isAdmin() {
+        return Boolean.TRUE.equals(admin);
+    }
+}

@@ -35,11 +35,11 @@ class AuthController {
             @CookieValue(name = AuthService.SESSION_COOKIE, required = false) String token) {
         var player = CurrentPlayerContext.current();
         if (player != null) {
-            return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new SessionView(player.username(), true));
+            return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new SessionView(player.username(), true, player.admin()));
         }
         Player guest = auth.findLegacyPlayer(token);
         if (guest != null) {
-            return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new SessionView(guest.username(), false));
+            return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new SessionView(guest.username(), false, false));
         }
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).cacheControl(CacheControl.noStore()).build();
     }
@@ -69,7 +69,7 @@ class AuthController {
     private ResponseEntity<SessionView> signedIn(AuthService.SignedIn session, HttpServletRequest request, HttpStatus status) {
         return ResponseEntity.status(status).cacheControl(CacheControl.noStore())
                 .header(HttpHeaders.SET_COOKIE, cookie(session.token(), AuthService.SESSION_DURATION, request).toString())
-                .body(new SessionView(session.username(), true));
+                .body(new SessionView(session.username(), true, session.admin()));
     }
 
     private ResponseCookie cookie(String value, Duration duration, HttpServletRequest request) {
@@ -78,5 +78,5 @@ class AuthController {
     }
 
     record Credentials(String username, String password) {}
-    record SessionView(String username, boolean registered) {}
+    record SessionView(String username, boolean registered, boolean admin) {}
 }

@@ -45,7 +45,7 @@ public enum QuestionType {
         public Attempt.Answer score(Game.Question question, AnswerSubmission submission) {
             String submitted = submission.value();
             String value = submitted == null ? "" : submitted.strip();
-            if (value.length() > 80 || !DECIMAL.matcher(value).matches()) {
+            if (!acceptsNumber(value)) {
                 throw invalid("Enter a number, such as 4 or 2.5.");
             }
             var number = new BigDecimal(value);
@@ -59,6 +59,11 @@ public enum QuestionType {
 
     /** Validates the format-specific input and returns the normalized answer with its points. */
     public abstract Attempt.Answer score(Game.Question question, AnswerSubmission submission);
+
+    /** Accepts the decimal syntax used by numeric questions and their answer keys. */
+    public static boolean acceptsNumber(String value) {
+        return value != null && value.length() <= 80 && DECIMAL.matcher(value).matches();
+    }
 
     private static boolean validOption(Game.Question question, Integer option) {
         return option != null && option >= 0 && option < question.options().size();
