@@ -1,6 +1,8 @@
+import Pagination from './Pagination.jsx';
+
 const numbers = new Intl.NumberFormat();
 
-export default function Leaderboard({ rows, loading, unavailable, onRefresh }) {
+export default function Leaderboard({ rows, page = 0, hasNext, loading, unavailable, onRefresh, onPageChange }) {
   return (
     <section aria-labelledby="ranking-title">
       <div className="ranking-heading">
@@ -10,7 +12,9 @@ export default function Leaderboard({ rows, loading, unavailable, onRefresh }) {
         </button>
       </div>
       {loading && <p role="status">Loading leaderboard…</p>}
-      {!loading && !unavailable && rows.length === 0 && <p>No one has completed a game yet.</p>}
+      {!loading && !unavailable && rows.length === 0 && (
+        <p>{page === 0 && !hasNext ? 'No one has completed a game yet.' : 'No ranked players on this page.'}</p>
+      )}
       {rows.length > 0 && (
         <div className="ranking-panel">
           <table aria-label="Top 100 players">
@@ -35,6 +39,8 @@ export default function Leaderboard({ rows, loading, unavailable, onRefresh }) {
           </table>
         </div>
       )}
+      <Pagination label="Leaderboard pages" page={page} hasNext={hasNext} disabled={loading}
+        onPageChange={onPageChange} />
     </section>
   );
 }

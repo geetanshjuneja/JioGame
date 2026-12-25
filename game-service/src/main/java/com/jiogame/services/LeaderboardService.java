@@ -31,6 +31,7 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 public class LeaderboardService implements ApplicationRunner {
     private static final Logger LOG = LoggerFactory.getLogger(LeaderboardService.class);
+    private static final int TOP_LIMIT = 100;
     private final MongoTemplate mongo;
     private final StringRedisTemplate redis;
     private final LeaderboardEventPublisher events;
@@ -60,32 +61,50 @@ public class LeaderboardService implements ApplicationRunner {
     }
 
     public List<LeaderboardRow> top100() {
+        return page(0, TOP_LIMIT).items();
+    }
+
+    /** Reads one page of ranked players, with a lookahead bounded by the top 100. */
+    public LeaderboardPage page(int page, int size) {
+        if (page < 0 || size < 1 || size > TOP_LIMIT) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Use page >= 0 and a size between 1 and 100.");
+        }
+        long offset = (long) page * size;
+        if (offset >= TOP_LIMIT) {
+            return new LeaderboardPage(List.of(), page, size, false);
+        }
+
         List<RankedPlayer> ranks;
+        boolean hasNext;
         try {
             if (!Boolean.TRUE.equals(redis.hasKey(LeaderboardRedis.READY))) {
                 throw unavailable();
             }
-            var members = redis.opsForZSet().range(LeaderboardRedis.RANKS, 0, 99);
-            ranks = members == null ? List.of() : members.stream().map(RankedPlayer::parse).toList();
+            var members = redis.opsForZSet().range(LeaderboardRedis.RANKS, offset, Math.min(offset + size, TOP_LIMIT - 1));
+            hasNext = members != null && members.size() > size;
+            ranks = members == null ? List.of() : members.stream().limit(size).map(RankedPlayer::parse).toList();
         } catch (DataAccessException failure) {
             throw unavailable();
         }
 
         if (ranks.isEmpty()) {
-            return List.of();
+            return new LeaderboardPage(List.of(), page, size, false);
         }
+
         var playerIds = ranks.stream().map(RankedPlayer::playerId).toList();
         Map<String, Player> players = mongo.find(Query.query(Criteria.where("_id").in(playerIds)), Player.class)
                 .stream().collect(Collectors.toMap(Player::id, Function.identity()));
         var result = new ArrayList<LeaderboardRow>(ranks.size());
+        int position = (int) offset;
         for (RankedPlayer ranked : ranks) {
+            position++;
             Player player = players.get(ranked.playerId());
             if (player != null) {
-                result.add(new LeaderboardRow(result.size() + 1, player.username(), ranked.totalScore(),
+                result.add(new LeaderboardRow(position, player.username(), ranked.totalScore(),
                         ranked.gamesCompleted(), ranked.lastCompletedAt()));
             }
         }
-        return result;
+        return new LeaderboardPage(result, page, size, hasNext);
     }
 
     private void backfillCompletedGames() {
@@ -110,6 +129,8 @@ public class LeaderboardService implements ApplicationRunner {
     private ResponseStatusException unavailable() {
         return new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "The leaderboard is temporarily unavailable.");
     }
+
+    public record LeaderboardPage(List<LeaderboardRow> items, int page, int size, boolean hasNext) {}
 
     public record LeaderboardRow(int rank, String username, long score, int gamesCompleted, Instant lastCompletedAt) {}
 }

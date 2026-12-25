@@ -31,4 +31,16 @@ describe('Leaderboard', () => {
     rerender(<Leaderboard rows={[]} unavailable onRefresh={refresh} />);
     expect(screen.queryByText('No one has completed a game yet.')).not.toBeInTheDocument();
   });
+  it('allows navigation back from an empty later page', async () => {
+    const user = userEvent.setup();
+    const changePage = vi.fn();
+    render(<Leaderboard rows={[]} page={2} onPageChange={changePage} />);
+
+    expect(screen.getByText('No ranked players on this page.')).toBeVisible();
+    expect(screen.getByText('Page 3')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Previous' }));
+    expect(changePage).toHaveBeenCalledWith(1);
+  });
+
 });

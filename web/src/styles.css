@@ -142,9 +142,9 @@ p { line-height: 1.55; }
 .catalog .art-tile { width: 90px; font-size: 3.8rem; }
 .catalog .game-copy { padding: clamp(20px, 4vw, 32px); }
 .catalog .game-copy h2 { font-size: clamp(2rem, 4.5vw, 3.8rem); }
-.catalog-pagination { display: flex; align-items: center; justify-content: flex-end; gap: 14px; margin-top: 24px; }
-.catalog-pagination span { color: var(--muted); font-size: .9rem; }
-.catalog-pagination button { min-height: 40px; }
+.pagination { display: flex; align-items: center; justify-content: flex-end; gap: 14px; margin-top: 24px; }
+.pagination span { color: var(--muted); font-size: .9rem; }
+.pagination button { min-height: 40px; }
 
 @media (max-width: 600px) {
   .catalog { grid-template-columns: 1fr; }

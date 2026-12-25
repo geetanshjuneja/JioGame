@@ -220,12 +220,12 @@ describe('App', () => {
     const readRanking = vi.fn().mockReturnValueOnce({
       status: 503, body: { message: 'The leaderboard is temporarily unavailable.' },
     }).mockReturnValue({
-      body: [{ rank: 1, username: 'GamePlayer', score: 90, gamesCompleted: 2 }],
+      body: { items: [{ rank: 1, username: 'GamePlayer', score: 90, gamesCompleted: 2 }], page: 0, size: 10, hasNext: false },
     });
     mockApi({
       'GET /api/session': { body: player },
       'GET /api/games?page=0': { body: firstPage },
-      'GET /api/leaderboard': readRanking,
+      'GET /api/leaderboard?page=0': readRanking,
     });
     render(<App />);
 
@@ -236,6 +236,38 @@ describe('App', () => {
     expect(within(table).getByRole('rowheader', { name: 'GamePlayer' })).toBeVisible();
     expect(within(table).getByText('90')).toBeVisible();
     expect(readRanking).toHaveBeenCalledTimes(2);
+  });
+
+  it('navigates between leaderboard pages and refreshes the current page', async () => {
+    const user = userEvent.setup();
+    const first = { rank: 1, username: 'Leader', score: 90, gamesCompleted: 2 };
+    const next = { rank: 11, username: 'Challenger', score: 50, gamesCompleted: 1 };
+    window.history.replaceState(null, '', '/#/leaderboard');
+    const readSecond = vi.fn().mockReturnValue({
+      body: { items: [next], page: 1, size: 10, hasNext: false },
+    });
+    const fetch = mockApi({
+      'GET /api/session': { body: player },
+      'GET /api/leaderboard?page=0': { body: { items: [first], page: 0, size: 10, hasNext: true } },
+      'GET /api/leaderboard?page=1': readSecond,
+    });
+    render(<App />);
+
+    expect(await screen.findByRole('rowheader', { name: 'Leader' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+
+    const row = await screen.findByRole('rowheader', { name: 'Challenger' });
+    expect(within(row.closest('tr')).getByText('11')).toBeVisible();
+    expect(screen.queryByRole('rowheader', { name: 'Leader' })).not.toBeInTheDocument();
+    expect(window.location.hash).toBe('#/leaderboard?page=1');
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
+
+    await user.click(screen.getByRole('button', { name: 'Refresh' }));
+    expect(readSecond).toHaveBeenCalledTimes(2);
+    await user.click(screen.getByRole('button', { name: 'Previous' }));
+    expect(await screen.findByRole('rowheader', { name: 'Leader' })).toBeVisible();
+    expect(fetch).toHaveBeenCalledWith('/api/leaderboard?page=1', expect.anything());
   });
 
 });

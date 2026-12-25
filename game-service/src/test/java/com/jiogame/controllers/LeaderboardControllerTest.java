@@ -52,6 +52,22 @@ class LeaderboardControllerTest {
     }
 
     @Test
+    void servesTheRequestedPageWithTheDefaultSize() throws Exception {
+        when(auth.findSignedInPlayer("session")).thenReturn(new Player("p", "Player", Instant.EPOCH, null, null));
+        when(leaderboard.page(1, 10)).thenReturn(new LeaderboardService.LeaderboardPage(List.of(
+                new LeaderboardService.LeaderboardRow(11, "Player", 50, 1, Instant.EPOCH)), 1, 10, true));
+
+        mvc.perform(get("/api/leaderboard").param("page", "1").cookie(new Cookie(AuthService.SESSION_COOKIE, "session")))
+                .andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
+                .andExpect(jsonPath("$.items[0].rank").value(11))
+                .andExpect(jsonPath("$.items[0].username").value("Player"))
+                .andExpect(jsonPath("$.page").value(1))
+                .andExpect(jsonPath("$.size").value(10))
+                .andExpect(jsonPath("$.hasNext").value(true));
+    }
+
+    @Test
     void rejectsRequestsWithoutASession() throws Exception {
         mvc.perform(get("/api/leaderboard")).andExpect(status().isUnauthorized());
         verifyNoInteractions(leaderboard);

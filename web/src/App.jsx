@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import AuthPage from './AuthPage.jsx';
 import Leaderboard from './Leaderboard.jsx';
+import Pagination from './Pagination.jsx';
 import QuestionInput from './QuestionInput.jsx';
 
 async function api(path, options) {
@@ -59,7 +60,8 @@ export function App() {
   const [gamePage, setGamePage] = useState(null);
   const currentGamePage = gamePage?.page === page ? gamePage : null;
   const [attempt, setAttempt] = useState(null);
-  const [rankings, setRankings] = useState(null);
+  const [rankingPage, setRankingPage] = useState(null);
+  const currentRankingPage = rankingPage?.page === page ? rankingPage : null;
   const [selection, setSelection] = useState(null);
   const [feedback, setFeedback] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -97,8 +99,8 @@ export function App() {
     setFeedback(null);
     setSelection(null);
 
-    const request = showLeaderboard ? api('/leaderboard').then((value) => {
-      if (!cancelled) setRankings(value);
+    const request = showLeaderboard ? api('/leaderboard?page=' + page).then((value) => {
+      if (!cancelled) setRankingPage(value);
     }) : attemptId ? api('/attempts/' + attemptId).then((value) => {
       if (!cancelled) setAttempt(value);
     }) : api('/games?page=' + page).then((value) => {
@@ -132,7 +134,7 @@ export function App() {
     perform(async () => {
       const player = await api('/' + authPage, json({ username, password }));
       setGamePage(null);
-      setRankings(null);
+      setRankingPage(null);
       setAttempt(null);
       window.location.hash = catalogUrl(0);
       setSession(player);
@@ -145,7 +147,7 @@ export function App() {
       setSession(null);
       setAttempt(null);
       setGamePage(null);
-      setRankings(null);
+      setRankingPage(null);
       window.location.hash = '/login';
     });
   }
@@ -225,8 +227,10 @@ export function App() {
             onSubmit={authenticate} artwork={<Artwork />} />
         )}
         {session?.registered && showLeaderboard && (
-          <Leaderboard rows={rankings ?? []} loading={loading || (rankings === null && !error)}
-            unavailable={Boolean(error)} onRefresh={() => setRankingReload((value) => value + 1)} />
+          <Leaderboard rows={currentRankingPage?.items ?? []} page={page} hasNext={currentRankingPage?.hasNext}
+            loading={loading || (!currentRankingPage && !error)} unavailable={Boolean(error)}
+            onRefresh={() => setRankingReload((value) => value + 1)}
+            onPageChange={(next) => { window.location.hash = '#/leaderboard' + pageQuery(next); }} />
         )}
         {session?.registered && !attemptId && !showLeaderboard && (
           <Catalog games={currentGamePage?.items ?? []} page={page} hasNext={currentGamePage?.hasNext}
@@ -302,15 +306,8 @@ export function Catalog({ games, page = 0, hasNext, loading, unavailable, busy, 
           </article>
         ))}
       </div>
-      {(page > 0 || hasNext) && (
-        <nav className="catalog-pagination" aria-label="Game pages">
-          <button type="button" className="sign-out" disabled={busy || loading || page === 0}
-            onClick={() => onPageChange(page - 1)}>Previous</button>
-          <span aria-live="polite">Page {page + 1}</span>
-          <button type="button" className="sign-out" disabled={busy || loading || !hasNext}
-            onClick={() => onPageChange(page + 1)}>Next</button>
-        </nav>
-      )}
+      <Pagination label="Game pages" page={page} hasNext={hasNext} disabled={busy || loading}
+        onPageChange={onPageChange} />
     </section>
   );
 }
